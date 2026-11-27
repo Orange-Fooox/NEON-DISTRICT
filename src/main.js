@@ -30,10 +30,13 @@ function roadTexture(){
  for(let i=0;i<90;i++){x.fillStyle='rgba(66,112,129,'+(.02+Math.random()*.07)+')';x.beginPath();x.ellipse(Math.random()*1024,Math.random()*512,8+Math.random()*35,2+Math.random()*8,Math.random(),0,Math.PI*2);x.fill();}
  x.fillStyle='rgba(255,255,255,.54)';x.fillRect(0,104,1024,3);x.fillRect(0,405,1024,3);x.fillStyle='rgba(255,255,255,.62)';
  for(let a=0;a<1024;a+=100){x.fillRect(a,145,46,3);x.fillRect(a,364,46,3);}
- x.fillStyle='#d7a94f';x.fillRect(0,251,1024,3);x.fillRect(0,258,1024,3);return texFromCanvas(c,7,1);
+ x.fillStyle='#d7a94f';x.fillRect(0,251,1024,3);x.fillRect(0,258,1024,3);
+ // Repeating zebra crossings and stop bars at each generated intersection.
+ for(const start of [18,966]){x.fillStyle='rgba(225,235,238,.78)';for(let y=116;y<398;y+=28)x.fillRect(start,y,24,16);x.fillStyle='rgba(245,245,230,.72)';x.fillRect(start-10,108,5,300);}
+ return texFromCanvas(c,7,1);
 }
 const roadTexH=roadTexture(),roadTexV=roadTexH.clone();roadTexV.needsUpdate=true;roadTexV.rotation=Math.PI/2;roadTexV.center.set(.5,.5);
-const roadMaterialH=new THREE.MeshPhysicalMaterial({map:roadTexH,color:0x8d9ba7,metalness:.58,roughness:.3,clearcoat:.8,clearcoatRoughness:.17,envMapIntensity:.72});
+const roadMaterialH=new THREE.MeshPhysicalMaterial({map:roadTexH,color:0xa3b0b8,metalness:.62,roughness:.2,clearcoat:1,clearcoatRoughness:.1,envMapIntensity:.9});
 const roadMaterialV=new THREE.MeshPhysicalMaterial({map:roadTexV,color:0x8d9ba7,metalness:.58,roughness:.3,clearcoat:.8,clearcoatRoughness:.17,envMapIntensity:.72});
 const sidewalkGeo=new THREE.PlaneGeometry(BLOCK-ROAD,BLOCK-ROAD),sidewalkMat=std(0x28333c,.12,.82);
 scene.add(new THREE.HemisphereLight(0x9fc7e4,0x141923,.63));
