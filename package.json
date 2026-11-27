@@ -1,9 +1,9 @@
 {
   "name": "neon-district",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "private": true,
   "type": "module",
-  "description": "Browser-based 3D street racing prototype with PBR wet asphalt, drift tire marks, HDR lighting and police pursuit",
+  "description": "Browser-based 3D street racing prototype with streaming wet-weather effects, vehicle damage feedback, PBR asphalt and police pursuit",
   "scripts": {
     "serve": "python -m http.server 8000"
   }
