@@ -1,42 +1,40 @@
 # NEON DISTRICT
 
-**Midnight Run** is a browser-based 3D street-racing prototype built with JavaScript and Three.js.
+Ночная смена — браузерный 3D-прототип уличной гонки на Three.js.
 
-## Run locally
+## Запуск
+1. Открой папку проекта.
+2. Запусти start.bat.
+3. Игра откроется на http://localhost:8000.
 
-1. Install Python 3 (or another static HTTP server).
-2. Double-click **start.bat**.
-3. Your browser opens `http://localhost:8000`.
+Нужен Python 3 и интернет для загрузки Three.js и шрифта. Модели автомобилей и HDRI лежат в папке assets.
 
-The game uses ES modules and a local GLB model, so do not open `index.html` as a `file://` URL. A local HTTP server is required.
-
-## Controls
-
-| Key | Action |
+## Управление
+| Клавиша | Действие |
 |---|---|
-| W / ↑ | Accelerate |
-| S / ↓ | Brake |
-| A / D / ← / → | Steer |
-| Shift | Nitro |
-| Space | Handbrake / drift |
-| C | Toggle chase / hood camera |
+| W / ↑ | Газ |
+| S / ↓ | Тормоз |
+| A / D / ← / → | Поворот |
+| Shift | Нитро |
+| Space | Ручник и дрифт |
+| C | Переключить камеру |
+| P | Принудительно вызвать полицию |
+| Esc | Вернуться в меню |
 
-Touch controls are available on smaller screens.
+На сенсорных экранах показываются экранные кнопки.
 
-## Features in this prototype
+## Что уже есть
+- Процедурный открытый городской район: кварталы и здания подгружаются вокруг игрока
+- Сетка дорог с пересечениями и разметкой, свободное движение в четырёх направлениях
+- Мокрый асфальт, дождь, туман, HDRI-освещение и bloom
+- Импортированные модели спортивного автомобиля, полицейского седана и гражданского транспорта
+- Соперники с простым AI, городской трафик и полиция, преследующая игрока
+- Уровень розыска, полицейские маячки и синтезированная сирена
+- Ручник, занос, дым из-под колёс, счёт и множитель дрифта
+- Мини-карта района, скорость, передача, обороты и нитро
 
-- Real-time 3D scene rendered with Three.js / WebGL
-- Night city assembled from procedural buildings, window textures and neon signs
-- Wet-road look, bloom, fog, rain and headlamps
-- Imported CC0 sports coupe model, plus procedural fallback car
-- Traffic, collision response, speed / gear / RPM HUD
-- Nitro meter, drift smoke, chase camera and sprint timer
-- Synthesized engine ambience
+## Технологии
+Vanilla JavaScript, Three.js 0.170, WebGL. Сборка через npm не требуется.
 
-## Tech
-
-Vanilla JavaScript, Three.js 0.170, WebGL, CSS. No build step or npm install is required. Three.js modules are loaded from jsDelivr, so an internet connection is needed.
-
-## Project status
-
-Playable vertical-slice prototype. It is not an official Need for Speed game and does not use EA assets, logos, cars or music.
+## Статус
+Играбельный технический прототип открытого района. Это самостоятельный проект, не официальный Need for Speed и не использует материалы EA.
