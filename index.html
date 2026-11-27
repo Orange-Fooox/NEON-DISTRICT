@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+  <meta name="theme-color" content="#05080f">
+  <title>NEON DISTRICT | Midnight Run</title>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net">
+  <link rel="stylesheet" href="./style.css">
+  <script type="importmap">
+    {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}
+  </script>
+</head>
+<body>
+  <div id="game">
+    <canvas id="scene"></canvas>
+    <div class="vignette"></div>
+    <header class="topbar">
+      <div class="brand"><span class="brand-mark">N</span><span>NEON<span class="brand-light"> DISTRICT</span><small>STREET RACING // 01</small></span></div>
+      <div class="top-right"><span class="online-dot"></span><span>UNDERGROUND NETWORK</span><span class="divider"></span><span id="clock">00:00</span></div>
+    </header>
+
+    <section class="hud" id="hud">
+      <div class="hud-left">
+        <div class="event-label"><span class="event-line"></span> MIDNIGHT SPRINT <span class="event-index">01 / 04</span></div>
+        <div class="speed-wrap"><div class="speed" id="speed">000</div><div class="speed-unit">KM/H</div></div>
+        <div class="gear-row"><span class="gear-label">GEAR</span><strong id="gear">N</strong><span class="rpm-label">RPM</span><div class="rpm-track"><i id="rpm"></i></div></div>
+      </div>
+      <div class="hud-right">
+        <div class="stat"><span>RACE TIME</span><strong id="timer">01:30.0</strong></div>
+        <div class="stat"><span>DISTANCE</span><strong id="distance">0.00 <small>KM</small></strong></div>
+        <div class="nitro-block"><div class="nitro-head"><span>N₂O // OVERDRIVE</span><b id="nitro-percent">100%</b></div><div class="nitro-track"><i id="nitro-fill"></i></div></div>
+      </div>
+      <div class="race-progress"><span>START</span><div><i id="progress-fill"></i></div><span>FINISH</span></div>
+    </section>
+
+    <div class="center-message" id="center-message"></div>
+    <div class="toast" id="toast">COLLISION // WATCH YOUR LINE</div>
+
+    <div class="bottom-hud" id="bottom-hud">
+      <div class="objective"><span class="objective-icon">◆</span><div><b>THE CITY NEVER SLEEPS</b><small>Reach the finish line. Leave the rest behind.</small></div></div>
+      <div class="controls"><span><kbd>W</kbd><kbd>↑</kbd> ACCELERATE</span><span><kbd>S</kbd><kbd>↓</kbd> BRAKE</span><span><kbd>A</kbd><kbd>D</kbd> STEER</span><span><kbd>SHIFT</kbd> NITRO</span><span><kbd>SPACE</kbd> DRIFT</span></div>
+    </div>
+
+    <section class="screen" id="start-screen">
+      <div class="screen-content">
+        <div class="eyebrow"><i></i> THE STREETS ARE YOURS TONIGHT</div>
+        <h1>NEON<br><em>DISTRICT</em></h1>
+        <p class="subtitle">NO RULES. NO LIMITS. JUST THE NIGHT.</p>
+        <div class="screen-rule"></div>
+        <div class="event-card">
+          <div><span class="muted">EVENT 01</span><strong>MIDNIGHT SPRINT</strong><small>Harbor District · 3.2 KM</small></div>
+          <div class="event-badge">SPRINT<br><b>RACE</b></div>
+        </div>
+        <button class="start-button" id="start-button"><span>START ENGINE</span><b>↗</b></button>
+        <div class="menu-foot"><span>BUILD 0.1.0 // WEBGL</span><span>BEST EXPERIENCED WITH HEADPHONES</span></div>
+      </div>
+      <div class="menu-side"><span class="vertical-text">NIGHT RUNNER SERIES</span><span class="side-number">01</span></div>
+    </section>
+
+    <section class="screen hidden" id="finish-screen">
+      <div class="screen-content finish-content">
+        <div class="eyebrow"><i></i> EVENT COMPLETE</div>
+        <h2 id="finish-title">CLEAN<br><em>GETAWAY.</em></h2>
+        <p class="subtitle">THE NIGHT REMEMBERS YOUR NAME.</p>
+        <div class="results"><div><span>TIME</span><b id="result-time">00:00.0</b></div><div><span>TOP SPEED</span><b id="result-speed">000 KM/H</b></div><div><span>DISTANCE</span><b id="result-distance">0.00 KM</b></div></div>
+        <button class="start-button" id="restart-button"><span>RACE AGAIN</span><b>↗</b></button>
+      </div>
+    </section>
+
+    <div class="touch-controls" id="touch-controls">
+      <button data-key="a">◀</button><button data-key="d">▶</button><button data-key="w" class="touch-gas">▲</button><button data-key="shift" class="touch-nitro">N₂O</button>
+    </div>
+    <div class="loading" id="loading"><span class="loader"></span><b>LOADING THE UNDERGROUND</b><small>BUILDING THE CITY AFTER DARK</small></div>
+    <div class="sound-toggle" id="sound-toggle" title="Sound on/off">♫</div>
+  </div>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

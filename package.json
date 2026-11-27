@@ -1,0 +1,10 @@
+{
+  "name": "neon-district",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Browser-based 3D underground street racing prototype",
+  "scripts": {
+    "serve": "python -m http.server 8000"
+  }
+}
