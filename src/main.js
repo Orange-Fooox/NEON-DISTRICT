@@ -274,7 +274,7 @@ function updateMinimap(){
  ctx.fillStyle='#3cf1ef';ctx.shadowColor='#3cf1ef';ctx.shadowBlur=14;ctx.beginPath();ctx.moveTo(0,-11);ctx.lineTo(7,8);ctx.lineTo(0,4);ctx.lineTo(-7,8);ctx.closePath();ctx.fill();ctx.shadowBlur=0;ctx.restore();
 }
 function updateHUD(){
- $('speed').textContent=String(Math.round(state.speed)).padStart(3,'0');$('gear').textContent=state.speed<2?'N':String(Math.min(6,Math.max(1,Math.floor(state.speed/43)+1)));$('rpm').style.width=(17+state.speed/270*83)+'%';
+ $('speed').textContent=String(Math.round(state.speed)).padStart(3,'0');$('speed-dial').textContent=String(Math.round(state.speed)).padStart(3,'0');$('speed-needle').style.transform='rotate('+(-130+clamp(state.speed/260,0,1)*260)+'deg)';$('gear').textContent=state.speed<2?'N':String(Math.min(6,Math.max(1,Math.floor(state.speed/43)+1)));$('rpm').style.width=(17+state.speed/270*83)+'%';
  $('nitro-fill').style.width=state.nitro+'%';$('nitro-percent').textContent=Math.round(state.nitro)+'%';$('timer').textContent=fmtClock(timer.elapsed);$('distance').innerHTML=(state.distance/1000).toFixed(2)+' <small>КМ</small>';
  $('heat-fill').style.width=state.heat/5*100+'%';$('heat-level').textContent=state.heat.toFixed(1)+' / 5';$('police-state').textContent=state.pursuit?'ПОЛИЦИЯ // ПОГОНЯ':'ПОЛИЦИЯ // СПОКОЙНО';$('police-state').parentElement.parentElement.classList.toggle('hot',state.pursuit);
  $('rival-count').textContent=String(rivals.length).padStart(2,'0');const d=new Date();$('clock').textContent=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
