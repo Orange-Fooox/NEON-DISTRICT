@@ -15,6 +15,7 @@ const clock=new THREE.Clock(),keys=Object.create(null),loader=new GLTFLoader(),t
 const traffic=[],rivals=[],police=[],smoke=[],cityBlocks=new Map(),roadRows=[],roadColumns=[];
 const timer={elapsed:0};
 const debris=[];
+const skidMarks=[];const skidGeo=new THREE.PlaneGeometry(.19,.72);const skidMat=new THREE.MeshBasicMaterial({color:0x080b0e,transparent:true,opacity:.48,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2});
 const state={mode:'menu',speed:0,topSpeed:0,yaw:0,moveYaw:0,yawRate:0,x:0,z:0,nitro:100,driftScore:0,bestDrift:0,driftCombo:1,driftTime:0,driftBankTimer:0,heat:0,speedingTime:0,pursuit:false,chaseStarted:false,distance:0,countdown:3,toast:0,shake:0,cameraMode:0,lastChunk:'',roadChunk:'',sound:true};
 const V3=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),clamp=THREE.MathUtils.clamp,damp=THREE.MathUtils.damp;
 const mod=(n,m)=>((n%m)+m)%m,smoothAngle=(a,b,t)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*t;
@@ -282,6 +283,10 @@ function spawnDebris(position,color=0xffbd78){
  for(let i=0;i<9;i++){const mesh=new THREE.Mesh(new THREE.BoxGeometry(.12+Math.random()*.2,.12+Math.random()*.2,.12+Math.random()*.2),new THREE.MeshStandardMaterial({color,metalness:.45,roughness:.5,emissive:color,emissiveIntensity:.35}));mesh.position.copy(position);scene.add(mesh);debris.push({mesh,v:new THREE.Vector3((Math.random()-.5)*8,3+Math.random()*7,(Math.random()-.5)*8),life:1.5+Math.random()*.8});}
 }
 function updateDebris(dt){for(let i=debris.length-1;i>=0;i--){const d=debris[i];d.life-=dt;d.v.y-=18*dt;d.mesh.position.addScaledVector(d.v,dt);d.mesh.rotation.x+=dt*7;d.mesh.rotation.z+=dt*5;if(d.mesh.position.y<.12){d.mesh.position.y=.12;d.v.y=Math.abs(d.v.y)*.28;d.v.x*=.72;d.v.z*=.72;}if(d.life<=0){scene.remove(d.mesh);d.mesh.geometry.dispose();d.mesh.material.dispose();debris.splice(i,1);}}}
+function addSkidMarks(){
+ const rear=forward(state.yaw),side=right(state.yaw);for(const sign of [-1,1]){const mark=new THREE.Mesh(skidGeo,skidMat);mark.rotation.set(-Math.PI/2,0,state.yaw);mark.position.set(state.x-rear.x*2.15+side.x*sign*.67,.012,state.z-rear.z*2.15+side.z*sign*.67);scene.add(mark);skidMarks.push(mark);}
+ while(skidMarks.length>720){const old=skidMarks.shift();scene.remove(old);}
+}
 function updatePlayer(dt){
  const throttle=keys.w||keys.arrowup?1:0,brake=keys.s||keys.arrowdown?1:0,steer=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),hand=!!keys.space,boost=!!keys.shift&&state.nitro>0&&state.speed>28;
  if(throttle)state.speed+=(boost?86:60)*dt;else state.speed-=9.5*dt;if(brake)state.speed-=(state.speed>20?128:52)*dt;
@@ -291,7 +296,7 @@ function updatePlayer(dt){
  const dir=forward(state.moveYaw),step=state.speed/3.6*dt;state.x+=dir.x*step;state.z+=dir.z*step;state.distance+=step;
  player.position.set(state.x,0,state.z);player.rotation.set(0,state.yaw,-steer*.045*(state.speed/140));
  (player.userData.wheels||[]).forEach(w=>w.rotation.x+=state.speed*dt*.09);
- driftUpdate(dt,steer,hand);if(hand&&state.speed>45&&Math.abs(steer)>.2)state.heat=Math.min(5,state.heat+dt*.025);updateHeat(dt);
+ driftUpdate(dt,steer,hand);state.skidTimer=(state.skidTimer||0)-dt;if(hand&&state.speed>42&&Math.abs(steer)>.18){state.skidTimer=Math.min(state.skidTimer,0);if(state.skidTimer<=0){addSkidMarks();state.skidTimer=.055;}state.heat=Math.min(5,state.heat+dt*.025);}else if(Math.abs(state.yawRate)>.65&&state.speed>95){state.skidTimer=Math.min(state.skidTimer,0);if(state.skidTimer<=0){addSkidMarks();state.skidTimer=.11;}}updateHeat(dt);
  for(const block of cityBlocks.values())for(const building of block.children){const hit=building.userData.collision;if(hit){const dx=state.x-(block.position.x+building.position.x),dz=state.z-(block.position.z+building.position.z),px=hit.width/2+1.3-Math.abs(dx),pz=hit.depth/2+2.7-Math.abs(dz);if(px>0&&pz>0){if(px<pz)state.x+=(dx>=0?1:-1)*px;else state.z+=(dz>=0?1:-1)*pz;state.speed*=.28;showToast('УДАР // ЗДАНИЕ');player.position.set(state.x,0,state.z);}}
   if(building.userData.breakable&&!building.userData.broken&&state.speed>32){const p=building.getWorldPosition(V3()),dx=state.x-p.x,dz=state.z-p.z;if(Math.hypot(dx,dz)<2.9){building.userData.broken=true;block.remove(building);spawnDebris(p,building.userData.propType==='signal'?0xff3737:building.userData.propType==='glass'?0x9bdde8:0xffc36b);state.speed*=.82;state.heat=Math.min(5,state.heat+.18);showToast('ОБЪЕКТ РАЗРУШЕН // '+(building.userData.propType||'ФОНАРЬ').toUpperCase());}}
  }
@@ -343,4 +348,4 @@ function animate(){
 animate();
 window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio||1,innerWidth<900?1.15:1.65));composer.setSize(innerWidth,innerHeight);});
 window.NEON_DEBUG=()=>({mode:state.mode,speed:state.speed,x:state.x,z:state.z,heat:state.heat,pursuit:state.pursuit,drift:state.driftScore,blocks:cityBlocks.size,traffic:traffic.length,rivals:rivals.length,police:police.length});
-console.info('NEON DISTRICT 0.6.0: PBR wet asphalt, facade microdetail, HDR reflections, car clearcoat, adaptive rendering, restrained bloom and existing destruction/drift/police systems.');
+console.info('NEON DISTRICT 0.7.0: persistent tire skid marks during handbrake drifts and high-speed slides, plus PBR wet asphalt, HDR reflections, facade detail, destruction and police pursuit.');
