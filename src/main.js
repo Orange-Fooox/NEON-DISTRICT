@@ -67,16 +67,31 @@ function makeBuilding(seed,x,z,width,depth,height,colorIndex){
  const wall=new THREE.MeshStandardMaterial({map:face.color,emissiveMap:face.emissive,emissive:0xb6e0ee,emissiveIntensity:.52,color:tint,metalness:.2,roughness:.68});
  const body=new THREE.Mesh(new THREE.BoxGeometry(width,height,depth),wall);body.position.y=height/2;body.castShadow=true;body.receiveShadow=true;group.add(body);
  addBox(group,std(0x111922,.55,.5),0,height+.18,0,width+.6,.36,depth+.6,true);
- const edge=new THREE.Mesh(new THREE.BoxGeometry(width+.5,.12,depth+.5),cyan.clone());edge.position.set(0,height+.36,0);group.add(edge);
+ const edge=new THREE.Mesh(new THREE.BoxGeometry(width+.5,.16,depth+.5),std(0x202c38,.72,.28,0x173b4a,.35));edge.position.set(0,height+.36,0);group.add(edge);
+ // Layered street-level storefronts, metal mullions and recessed entrances break up the flat tower silhouette.
+ const shopGlass=new THREE.MeshPhysicalMaterial({color:0x102632,metalness:.68,roughness:.16,clearcoat:1,emissive:0x0b2630,emissiveIntensity:.42});
+ addBox(group,std(0x080d13,.65,.38),0,2.25,depth/2+.12,width*.82,4.35,.22,true);
+ addBox(group,shopGlass,0,2.35,depth/2+.25,width*.76,3.55,.08);
+ for(let k=-2;k<=2;k++)addBox(group,std(0x637681,.72,.28),k*width*.145,2.35,depth/2+.32,.1,3.8,.12);
+ addBox(group,std(0x283943,.8,.28),0,4.55,depth/2+.2,width*.84,.18,.3);
+ // Repeating architectural floor bands, projecting ledges and vertical metal fins.
+ const floors=Math.min(7,Math.floor(height/5.5));
+ for(let f=1;f<=floors;f++){const y=f*height/(floors+1);addBox(group,std(0x56636b,.72,.36),0,y,depth/2+.12,width+.22,.13,.22);if(f%2===0)addBox(group,std(0x111a22,.8,.28),0,y+.34,depth/2+.23,width*.62,.12,.65);}
+ for(const side of [-1,1]){addBox(group,std(0x35434d,.8,.3),side*(width/2-.28),height*.52,depth/2+.13,.34,height*.94,.32,true);addBox(group,std(0x35434d,.8,.3),side*(width/2-.28),height*.52,-depth/2-.13,.34,height*.94,.32,true);}
+ // Rooftop plant, vents and antenna silhouettes catch the skyline light.
+ addBox(group,std(0x111922,.65,.4),width*.2,height+.8,-depth*.12,width*.28,1.1,depth*.3,true);
+ addBox(group,std(0x64737b,.7,.3),width*.2,height+1.42,-depth*.12,width*.3,.16,depth*.32,true);
+ const antenna=addBox(group,metal,-width*.22,height+2.2,-depth*.2,.12,2.8,.12,true);
  const sign=makeNeon(shopWords[seed%shopWords.length],seed%2?'#38dfe9':'#ff4b91',Math.min(width-1,9));sign.position.set(0,height*.58,depth/2+.035);group.add(sign);
- // Emissive signs and window maps provide neon bounce without hundreds of expensive real-time lights.
- addBox(group,std(0x1d2b35,.7,.38),0,height+.55,-depth*.28,Math.min(width*.7,8),.6,1.7,true);
+ // Small illuminated corner marker gives each generated block a recognisable night-city identity.
+ addBox(group,std(0x17232d,.6,.35,seed%2?0x1b8caa:0x9d275c,.9),0,height*.76,-depth/2-.18,Math.min(width*.45,5),.18,.25,true);
  group.position.set(x,0,z);group.userData.collision={width,depth};return group;
 }
 function streetLamp(){
  const g=new THREE.Group();addBox(g,metal,0,3.9,0,.2,7.8,.2,true);addBox(g,metal,.9,7.65,0,2.1,.16,.16,true);
+ const arm=addBox(g,std(0x394751,.8,.3),.9,7.65,0,2.1,.16,.16,true);
  const bulb=new THREE.Mesh(new THREE.BoxGeometry(.9,.2,.7),new THREE.MeshBasicMaterial({color:0xe3fbff}));bulb.position.set(1.7,7.55,0);g.add(bulb);
- // The emissive bulb and global HDR environment sell the streetlight without a heavy per-lamp light.
+ const halo=new THREE.Mesh(new THREE.SphereGeometry(.34,10,8),new THREE.MeshBasicMaterial({color:0xffd69a,transparent:true,opacity:.18}));halo.position.copy(bulb.position);g.add(halo);
  return g;
 }
 function buildBlock(ix,iz){
@@ -277,11 +292,11 @@ window.addEventListener('keydown',e=>{const k=keyName(e);if(['w','a','s','d','sh
 window.addEventListener('keyup',e=>keys[keyName(e)]=false);window.addEventListener('blur',()=>Object.keys(keys).forEach(k=>keys[k]=false));
 document.querySelectorAll('.touch-controls button').forEach(b=>{const k=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true;b.setPointerCapture(e.pointerId);});['pointerup','pointercancel','lostpointercapture'].forEach(t=>b.addEventListener(t,()=>keys[k]=false));});
 function updateCamera(dt){
- const f=forward(state.yaw);let offset=state.cameraMode===1?V3(0,2.25,5.5):state.cameraMode===2?V3(0,1.35,.3):V3(0,3.15,7.4);
+ const f=forward(state.yaw);let offset=state.cameraMode===1?V3(0,1.95,4.8):state.cameraMode===2?V3(0,1.35,.3):V3(0,2.35,5.7);
  const desired=player.position.clone().add(offset.applyAxisAngle(V3(0,1,0),state.yaw));
  if(state.shake>0){desired.x+=(Math.random()-.5)*state.shake;desired.y+=(Math.random()-.5)*state.shake;state.shake=Math.max(0,state.shake-dt*1.9);}
  camera.position.lerp(desired,1-Math.exp(-dt*(state.cameraMode===2?12:4.2)));
- const target=player.position.clone().addScaledVector(f,state.cameraMode===2?22:16);target.y=state.cameraMode===2?1.25:1.2;camera.lookAt(target);camera.fov=damp(camera.fov,57+state.speed*.022,2.4,dt);camera.updateProjectionMatrix();
+ const target=player.position.clone().addScaledVector(f,state.cameraMode===2?22:13.5);target.y=state.cameraMode===2?1.25:1.65;camera.lookAt(target);camera.fov=damp(camera.fov,56+state.speed*.018,2.4,dt);camera.updateProjectionMatrix();
 }
 function animate(){
  requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.12);
@@ -295,4 +310,4 @@ function animate(){
 animate();
 window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.4));composer.setSize(innerWidth,innerHeight);});
 window.NEON_DEBUG=()=>({mode:state.mode,speed:state.speed,x:state.x,z:state.z,heat:state.heat,pursuit:state.pursuit,drift:state.driftScore,blocks:cityBlocks.size,traffic:traffic.length,rivals:rivals.length,police:police.length});
-console.info('NEON DISTRICT 0.2.0: open city, generated roads, drifting, rival AI and police pursuit.');
+console.info('NEON DISTRICT 0.3.0: detailed neon architecture, low chase camera, open city, drifting and police pursuit.');
