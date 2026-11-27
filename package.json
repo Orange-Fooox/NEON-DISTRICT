@@ -1,9 +1,9 @@
 {
   "name": "neon-district",
-  "version": "0.1.0",
+  "version": "0.6.0",
   "private": true,
   "type": "module",
-  "description": "Browser-based 3D underground street racing prototype",
+  "description": "Browser-based 3D street racing prototype with PBR wet asphalt, HDR lighting, drifting and police pursuit",
   "scripts": {
     "serve": "python -m http.server 8000"
   }
