@@ -104,6 +104,10 @@ function buildBlock(ix,iz){
  const count=1+(rand(1)>.7?1:0);
  for(let i=0;i<count;i++){const w=22+rand(2+i)*23,d=22+rand(5+i)*26,h=18+rand(8+i)*64,xx=(rand(12+i)-.5)*55,zz=(rand(16+i)-.5)*55;root.add(makeBuilding(seed+i*3,xx,zz,w,d,h,i+seed));}
  const la=streetLamp();la.position.set(-43,0,-43);root.add(la);
+ // Breakable roadside props: traffic sign, signal head and protective bollards.
+ const sign=new THREE.Group();addBox(sign,std(0x697985,.72,.28),0,1.45,0,.13,2.9,.13,true);addBox(sign,std(0x263e50,.65,.3,0x0b2430,.2),0,3.05,0,1.05,.82,.16,true);addBox(sign,std(0xdce5e8,.3,.55,0x163f54,.25),0,3.05,.1,.78,.56,.035,true);sign.position.set(43,0,-43);sign.userData.breakable=true;sign.userData.broken=false;sign.userData.propType='sign';root.add(sign);
+ const signal=new THREE.Group();addBox(signal,metal,0,2.3,0,.16,4.6,.16,true);addBox(signal,std(0x12191e,.45,.28),0,4.15,0,.48,1.35,.42,true);for(let n=0;n<3;n++){const bulb=new THREE.Mesh(new THREE.SphereGeometry(.13,10,8),new THREE.MeshBasicMaterial({color:[0xff3737,0xffc33b,0x3cff87][n]}));bulb.position.set(0,4.55-n*.4,.22);signal.add(bulb);}signal.position.set(-43,0,43);signal.userData.breakable=true;signal.userData.broken=false;signal.userData.propType='signal';root.add(signal);
+ for(const side of [-1,1])for(let n=0;n<3;n++){const bollard=addBox(root,std(0x26333c,.72,.3,0xffb52e,.45),side*37,.65,20+n*2,.28,1.3,.28,true);bollard.userData.breakable=true;bollard.userData.broken=false;bollard.userData.propType='bollard';}
  root.position.set((ix+.5)*BLOCK,0,(iz+.5)*BLOCK);root.userData.key=ix+','+iz;return root;
 }
 function syncCity(force=false){
@@ -160,6 +164,14 @@ function loadModel(key,path){return loader.loadAsync(path).then(g=>{templates[ke
 const player=makeVehicle('player',0x0b8ba0);scene.add(player);player.position.set(0,0,0);
 const underglow=new THREE.PointLight(0x05dfff,18,12,2);underglow.position.set(0,.4,0);player.add(underglow);
 for(const x of [-.68,.68]){const spot=new THREE.SpotLight(0xbcefff,82,88,Math.PI/8,.58,1.35);spot.position.set(x,.8,-1.75);spot.target.position.set(x*.8,.1,-40);player.add(spot,spot.target);}
+const damageRig=new THREE.Group();damageRig.visible=false;player.add(damageRig);player.userData.damage=0;player.userData.damageRig=damageRig;
+const dentMat=new THREE.MeshStandardMaterial({color:0x18232a,metalness:.8,roughness:.34});
+const brokenGlass=new THREE.MeshStandardMaterial({color:0x273b43,metalness:.35,roughness:.2,transparent:true,opacity:.82});
+const dent=new THREE.Mesh(new THREE.BoxGeometry(1.05,.18,.12),dentMat);dent.position.set(0,.68,-2.25);damageRig.add(dent);
+const crackedPane=new THREE.Mesh(new THREE.BoxGeometry(1.15,.42,.025),brokenGlass);crackedPane.position.set(0,1.12,-.9);damageRig.add(crackedPane);
+const crackMat=new THREE.LineBasicMaterial({color:0xd9edf0,transparent:true,opacity:.8});
+for(const side of [-1,1]){const points=[new THREE.Vector3(0,1.12,-.92),new THREE.Vector3(side*.32,1.23,-.93),new THREE.Vector3(side*.5,1.04,-.94),new THREE.Vector3(side*.68,1.19,-.93)];damageRig.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(points),crackMat));}
+function applyCarDamage(amount=1){player.userData.damage=Math.min(3,player.userData.damage+amount);damageRig.visible=player.userData.damage>0;dent.scale.x=1+player.userData.damage*.35;crackedPane.visible=player.userData.damage>=2;damageRig.children.slice(2).forEach(o=>o.visible=player.userData.damage>=2);state.shake=.35+player.userData.damage*.12;showToast(player.userData.damage>=3?'КРИТИЧЕСКИЕ ПОВРЕЖДЕНИЯ':'КУЗОВ ПОВРЕЖДЁН');}
 const carLoads=Promise.all([loadModel('sport','./assets/player-car.glb'),loadModel('police','./assets/police-car.glb'),loadModel('sedan','./assets/silver-sedan.glb'),loadModel('suv','./assets/black-suv.glb')]).then(()=>{
  attachModel(player,'sport',4.9);traffic.forEach((c,i)=>attachModel(c,i%3===0?'suv':'sedan',4.8));rivals.forEach(c=>attachModel(c,'sport',4.9));police.forEach(c=>attachModel(c,'police',4.9));$('loading').classList.add('done');
 });
@@ -270,9 +282,9 @@ function updatePlayer(dt){
  (player.userData.wheels||[]).forEach(w=>w.rotation.x+=state.speed*dt*.09);
  driftUpdate(dt,steer,hand);if(hand&&state.speed>45&&Math.abs(steer)>.2)state.heat=Math.min(5,state.heat+dt*.025);updateHeat(dt);
  for(const block of cityBlocks.values())for(const building of block.children){const hit=building.userData.collision;if(hit){const dx=state.x-(block.position.x+building.position.x),dz=state.z-(block.position.z+building.position.z),px=hit.width/2+1.3-Math.abs(dx),pz=hit.depth/2+2.7-Math.abs(dz);if(px>0&&pz>0){if(px<pz)state.x+=(dx>=0?1:-1)*px;else state.z+=(dz>=0?1:-1)*pz;state.speed*=.28;showToast('УДАР // ЗДАНИЕ');player.position.set(state.x,0,state.z);}}
-  if(building.userData.breakable&&!building.userData.broken&&state.speed>32){const p=building.getWorldPosition(V3()),dx=state.x-p.x,dz=state.z-p.z;if(Math.hypot(dx,dz)<2.9){building.userData.broken=true;block.remove(building);spawnDebris(p,0xffc36b);state.speed*=.82;state.heat=Math.min(5,state.heat+.18);showToast('ОБЪЕКТ РАЗРУШЕН // ФОНАРЬ');}}
+  if(building.userData.breakable&&!building.userData.broken&&state.speed>32){const p=building.getWorldPosition(V3()),dx=state.x-p.x,dz=state.z-p.z;if(Math.hypot(dx,dz)<2.9){building.userData.broken=true;block.remove(building);spawnDebris(p,building.userData.propType==='signal'?0xff3737:0xffc36b);state.speed*=.82;state.heat=Math.min(5,state.heat+.18);showToast('ОБЪЕКТ РАЗРУШЕН // '+(building.userData.propType||'ФОНАРЬ').toUpperCase());}}
  }
- if(state.speed>35)traffic.forEach(c=>{const dist=c.position.distanceTo(player.position);if(dist<3.7&&c.userData.kind!=='rival'&&(c.userData.hitCooldown||0)<=0){state.speed*=.72;c.position.addScaledVector(forward(c.rotation.y),18);c.userData.hitCooldown=1.6;showToast('СТОЛКНОВЕНИЕ // ТРАФИК');}});
+ if(state.speed>35)traffic.forEach(c=>{const dist=c.position.distanceTo(player.position);if(dist<3.7&&c.userData.kind!=='rival'&&(c.userData.hitCooldown||0)<=0){state.speed*=.72;c.position.addScaledVector(forward(c.rotation.y),18);c.userData.hitCooldown=1.6;applyCarDamage(.65);spawnDebris(player.position.clone().add(forward(state.yaw).multiplyScalar(-1.6)),0xb8c4cc);showToast('СТОЛКНОВЕНИЕ // ТРАФИК');}});
  syncCity();syncRoadGrid();
 }
 function updateMinimap(){
@@ -320,4 +332,4 @@ function animate(){
 animate();
 window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.4));composer.setSize(innerWidth,innerHeight);});
 window.NEON_DEBUG=()=>({mode:state.mode,speed:state.speed,x:state.x,z:state.z,heat:state.heat,pursuit:state.pursuit,drift:state.driftScore,blocks:cityBlocks.size,traffic:traffic.length,rivals:rivals.length,police:police.length});
-console.info('NEON DISTRICT 0.4.0: destructible street props, debris physics, detailed neon city, drift and police pursuit.');
+console.info('NEON DISTRICT 0.5.0: breakable street props, cosmetic vehicle damage, debris physics, neon city, drift and police pursuit.');
