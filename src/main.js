@@ -250,15 +250,17 @@ function makeRain(){
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));const r=new THREE.Points(g,new THREE.PointsMaterial({color:0x8bcce0,size:.13,transparent:true,opacity:.42,depthWrite:false}));scene.add(r);return r;
 }
 const rain=makeRain();
-function updateRain(dt){const p=rain.geometry.attributes.position.array;for(let i=0;i<p.length;i+=3){p[i+1]-=dt*(18+state.speed*.12);p[i+2]+=dt*(state.speed/3.6*.45);if(p[i+1]<0){p[i+1]=35+Math.random()*38;p[i]=state.x+(Math.random()-.5)*260;p[i+2]=state.z+(Math.random()-.5)*260;}}rain.geometry.attributes.position.needsUpdate=true;}
+function updateRain(dt){const p=rain.geometry.attributes.position.array;for(let i=0;i<p.length;i+=3){p[i+1]-=dt*(18+state.speed*.12);p[i+2]+=dt*(state.speed/3.6*.45);if(p[i+1]<0||Math.abs(p[i]-state.x)>170||Math.abs(p[i+2]-state.z)>170){p[i+1]=35+Math.random()*38;p[i]=state.x+(Math.random()-.5)*260;p[i+2]=state.z+(Math.random()-.5)*260;}}rain.geometry.attributes.position.needsUpdate=true;}
 function addSmoke(pos,velocity=V3()){
  const p=new THREE.Mesh(new THREE.SphereGeometry(.22+Math.random()*.2,7,7),new THREE.MeshBasicMaterial({color:0xb0bbc1,transparent:true,opacity:.32,depthWrite:false}));p.position.copy(pos);p.userData.life=.65+Math.random()*.45;p.userData.max=p.userData.life;p.userData.velocity=velocity.clone().add(V3((Math.random()-.5)*1,.65+Math.random()*.6,Math.random()*1.5));scene.add(p);smoke.push(p);
 }
 function updateSmoke(dt){for(let i=smoke.length-1;i>=0;i--){const p=smoke[i];p.userData.life-=dt;p.position.addScaledVector(p.userData.velocity,dt);p.scale.addScalar(dt*.85);p.material.opacity=Math.max(0,p.userData.life/p.userData.max*.3);if(p.userData.life<=0){scene.remove(p);p.geometry.dispose();p.material.dispose();smoke.splice(i,1);}}}
+const puddles=[];
 function createPuddles(){
  const material=new THREE.MeshPhysicalMaterial({color:0x557180,metalness:0,roughness:.075,transparent:true,opacity:.52,clearcoat:1,clearcoatRoughness:.035,envMapIntensity:1.6,depthWrite:false});
- for(let i=0;i<28;i++){const p=new THREE.Mesh(new THREE.CircleGeometry(1,24),material);p.rotation.x=-Math.PI/2;p.rotation.z=Math.random()*Math.PI;p.position.set((Math.random()-.5)*400,-.005,(Math.random()-.5)*400);p.scale.set(2+Math.random()*8,.4+Math.random()*2,1);scene.add(p);}
+ for(let i=0;i<28;i++){const p=new THREE.Mesh(new THREE.CircleGeometry(1,24),material);p.rotation.x=-Math.PI/2;p.rotation.z=Math.random()*Math.PI;p.position.set((Math.random()-.5)*400,-.005,(Math.random()-.5)*400);p.scale.set(2+Math.random()*8,.4+Math.random()*2,1);scene.add(p);puddles.push(p);}
 }
+function updatePuddles(){for(const p of puddles){if(Math.hypot(p.position.x-state.x,p.position.z-state.z)>260){p.position.set(state.x+(Math.random()-.5)*360,-.005,state.z+(Math.random()-.5)*360);p.rotation.z=Math.random()*Math.PI;p.scale.set(2+Math.random()*8,.4+Math.random()*2,1);}}}
 createPuddles();
 function startAudio(){
  if(!state.sound||window.audioContext)return;
@@ -320,7 +322,7 @@ function updateHUD(){
 }
 function resetGame(){
  Object.assign(state,{mode:'countdown',speed:0,topSpeed:0,yaw:0,moveYaw:0,yawRate:0,x:0,z:0,nitro:100,driftScore:0,bestDrift:0,driftCombo:1,driftTime:0,driftBankTimer:0,heat:0,speedingTime:0,pursuit:false,chaseStarted:false,distance:0,countdown:3,toast:0,shake:0});
- timer.elapsed=0;player.position.set(0,0,0);player.rotation.set(0,0,0);traffic.forEach(c=>randomRoadSpawn(c,90,340));rivals.forEach(c=>randomRoadSpawn(c,110,180));police.forEach(setPoliceSpawn);syncCity(true);syncRoadGrid(true);
+ timer.elapsed=0;player.position.set(0,0,0);player.rotation.set(0,0,0);player.userData.damage=0;damageRig.visible=false;dent.scale.set(1,1,1);crackedPane.visible=false;damageRig.children.slice(2).forEach(o=>o.visible=false);state.damageSmokeTimer=0;traffic.forEach(c=>randomRoadSpawn(c,90,340));rivals.forEach(c=>randomRoadSpawn(c,110,180));police.forEach(setPoliceSpawn);syncCity(true);syncRoadGrid(true);
  $('start-screen').classList.add('hidden');$('finish-screen').classList.add('hidden');$('hud').classList.add('active');$('bottom-hud').classList.add('active');$('mini-map-wrap').classList.add('active');
  $('center-message').textContent='3';$('objective-title').textContent='ГОРОД ТВОЙ';$('objective-subtitle').textContent='Исследуй улицы. Уходи от копов. Найди соперников.';startAudio();
 }
@@ -341,7 +343,7 @@ function animate(){
  if(state.mode==='countdown'){state.countdown-=dt;const n=Math.ceil(state.countdown);$('center-message').textContent=n>0?String(n):'ПОЕХАЛИ!';if(state.countdown<=-.45){state.mode='drive';$('center-message').textContent='';}}
  else if(state.mode==='drive'){timer.elapsed+=dt;updatePlayer(dt);updateRivals(dt);updatePolice(dt);traffic.forEach(c=>updateRoadTraffic(c,dt));updateHUD();updateMinimap();}
  else{player.rotation.y=Math.sin(performance.now()*.0003)*.025;}
- updateRain(dt);updateSmoke(dt);updateDebris(dt);updateCamera(dt);updateAudio();
+ updateRain(dt);updatePuddles();updateSmoke(dt);updateDebris(dt);if(state.mode==='drive'&&player.userData.damage>=2){state.damageSmokeTimer=(state.damageSmokeTimer||0)-dt;if(state.damageSmokeTimer<=0){const p=player.position.clone().addScaledVector(forward(state.yaw),2.1);p.y=.72;addSmoke(p,V3(0,.15,0));state.damageSmokeTimer=.18;}}updateCamera(dt);updateAudio();
  if(state.toast>0){state.toast-=dt;if(state.toast<=0)$('toast').classList.remove('show');}
  composer.render();
 }
