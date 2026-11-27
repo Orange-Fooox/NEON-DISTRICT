@@ -9,8 +9,8 @@ const $=id=>document.getElementById(id), BLOCK=130, ROAD=32, CITY_RADIUS=3;
 const scene=new THREE.Scene(); scene.background=new THREE.Color(0x080e18); scene.fog=new THREE.FogExp2(0x09121d,.00155);
 const camera=new THREE.PerspectiveCamera(61,innerWidth/innerHeight,.1,1800);camera.position.set(0,4.3,9);
 const renderer=new THREE.WebGLRenderer({canvas:$('scene'),antialias:true,powerPreference:'high-performance'});
-renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.4));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;renderer.outputColorSpace=THREE.SRGBColorSpace;
-const composer=new EffectComposer(renderer);composer.addPass(new RenderPass(scene,camera));composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.52,.58,.2));
+renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio||1,innerWidth<900?1.15:1.65));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=true;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.06;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.useLegacyLights=false;
+const composer=new EffectComposer(renderer);composer.addPass(new RenderPass(scene,camera));composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.34,.48,.28));
 const clock=new THREE.Clock(),keys=Object.create(null),loader=new GLTFLoader(),templates={};
 const traffic=[],rivals=[],police=[],smoke=[],cityBlocks=new Map(),roadRows=[],roadColumns=[];
 const timer={elapsed:0};
@@ -25,6 +25,13 @@ function std(color,metalness=0,roughness=.6,emissive=0x000000,emissiveIntensity=
 const boxGeo=new THREE.BoxGeometry(1,1,1),metal=std(0x202c36,.82,.3),concrete=std(0x343c44,.12,.86),curbMat=std(0x777e82,.1,.72),cyan=std(0x4cecf4,.2,.24,0x25c7e0,3.5),glass=new THREE.MeshPhysicalMaterial({color:0x07131e,metalness:.4,roughness:.13,clearcoat:.7,clearcoatRoughness:.12});
 function addBox(parent,material,x,y,z,sx,sy,sz,cast=false){const o=new THREE.Mesh(boxGeo,material);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=cast;o.receiveShadow=true;parent.add(o);return o;}
 function texFromCanvas(c,rx=1,ry=1){const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);t.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),8);return t;}
+function makeSurfaceDetail(width,height,seed=1){
+ const c=document.createElement('canvas');c.width=width;c.height=height;const x=c.getContext('2d');x.fillStyle='#888';x.fillRect(0,0,width,height);
+ let n=seed;const rand=()=>{n=(n*1664525+1013904223)>>>0;return n/4294967296;};
+ for(let i=0;i<38000;i++){const v=70+Math.floor(rand()*125);x.fillStyle='rgba('+v+','+v+','+v+','+(.08+rand()*.28)+')';x.fillRect(rand()*width,rand()*height,1+rand()*3,1+rand()*2);}
+ for(let i=0;i<180;i++){const v=65+Math.floor(rand()*150);x.fillStyle='rgba('+v+','+v+','+v+','+(.04+rand()*.13)+')';x.beginPath();x.ellipse(rand()*width,rand()*height,4+rand()*34,1+rand()*8,rand()*3,0,Math.PI*2);x.fill();}
+ const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(7,1);t.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),12);t.colorSpace=THREE.NoColorSpace;return t;
+}
 function roadTexture(){
  const c=document.createElement('canvas');c.width=1024;c.height=512;const x=c.getContext('2d');x.fillStyle='#11171d';x.fillRect(0,0,1024,512);
  for(let i=0;i<22000;i++){const v=20+Math.random()*35;x.fillStyle='rgba('+v+','+(v+5)+','+(v+9)+','+(Math.random()*.22)+')';x.fillRect(Math.random()*1024,Math.random()*512,1+Math.random()*3,1+Math.random()*2);}
@@ -37,8 +44,9 @@ function roadTexture(){
  return texFromCanvas(c,7,1);
 }
 const roadTexH=roadTexture(),roadTexV=roadTexH.clone();roadTexV.needsUpdate=true;roadTexV.rotation=Math.PI/2;roadTexV.center.set(.5,.5);
-const roadMaterialH=new THREE.MeshPhysicalMaterial({map:roadTexH,color:0xa3b0b8,metalness:.62,roughness:.2,clearcoat:1,clearcoatRoughness:.1,envMapIntensity:.9});
-const roadMaterialV=new THREE.MeshPhysicalMaterial({map:roadTexV,color:0x8d9ba7,metalness:.58,roughness:.3,clearcoat:.8,clearcoatRoughness:.17,envMapIntensity:.72});
+const roadBump=makeSurfaceDetail(1024,512,914),roadRough=makeSurfaceDetail(1024,512,331);
+const roadMaterialH=new THREE.MeshPhysicalMaterial({map:roadTexH,bumpMap:roadBump,bumpScale:.075,roughnessMap:roadRough,color:0x9aa8b2,metalness:.08,roughness:.38,clearcoat:.62,clearcoatRoughness:.19,envMapIntensity:1.15});
+const roadMaterialV=new THREE.MeshPhysicalMaterial({map:roadTexV,bumpMap:roadBump,bumpScale:.075,roughnessMap:roadRough,color:0x9aa8b2,metalness:.08,roughness:.4,clearcoat:.58,clearcoatRoughness:.2,envMapIntensity:1.1});
 const sidewalkGeo=new THREE.PlaneGeometry(BLOCK-ROAD,BLOCK-ROAD),sidewalkMat=std(0x28333c,.12,.82);
 scene.add(new THREE.HemisphereLight(0x9fc7e4,0x141923,.63));
 const moon=new THREE.DirectionalLight(0x90b8d7,1.45);moon.position.set(-60,95,-70);moon.castShadow=true;moon.shadow.mapSize.set(1024,1024);moon.shadow.camera.left=-120;moon.shadow.camera.right=120;moon.shadow.camera.top=120;moon.shadow.camera.bottom=-120;moon.shadow.bias=-.00016;scene.add(moon);
@@ -59,7 +67,7 @@ function makeFacade(seed){
  x.globalAlpha=1;g.globalAlpha=1;for(let i=0;i<25;i++){x.fillStyle='rgba(3,8,13,.4)';x.fillRect(Math.random()*512,Math.random()*1024,Math.random()*12,Math.random()*36);}
  return {color:texFromCanvas(c),emissive:texFromCanvas(glow)};
 }
-const facadeCache=Array.from({length:28},(_,i)=>makeFacade(i+1)),shopWords=['SPEED SHOP','NIGHT SHIFT','MIDNIGHT','TURBO LAB','DRIFT CLUB','GARAGE 09','NO LIMIT','CITY LIGHT'];
+const facadeCache=Array.from({length:28},(_,i)=>makeFacade(i+1)),facadeDetailCache=Array.from({length:28},(_,i)=>makeSurfaceDetail(512,1024,700+i)),shopWords=['SPEED SHOP','NIGHT SHIFT','MIDNIGHT','TURBO LAB','DRIFT CLUB','GARAGE 09','NO LIMIT','CITY LIGHT'];
 const neonCache=new Map();
 function makeNeon(text,color,w=8){
  const key=text+'|'+color;let map=neonCache.get(key);
@@ -68,7 +76,8 @@ function makeNeon(text,color,w=8){
 }
 function makeBuilding(seed,x,z,width,depth,height,colorIndex){
  const group=new THREE.Group(),face=facadeCache[seed%facadeCache.length],tint=[0x8896a3,0x9dabb2,0x7a8996,0xa0a0a3,0x728795][colorIndex%5];
- const wall=new THREE.MeshStandardMaterial({map:face.color,emissiveMap:face.emissive,emissive:0xb6e0ee,emissiveIntensity:.52,color:tint,metalness:.2,roughness:.68});
+ const wallBump=facadeDetailCache[seed%facadeDetailCache.length];
+ const wall=new THREE.MeshStandardMaterial({map:face.color,emissiveMap:face.emissive,bumpMap:wallBump,bumpScale:.055,roughnessMap:wallBump,emissive:0xb6e0ee,emissiveIntensity:.42,color:tint,metalness:.12,roughness:.82,envMapIntensity:.72});
  const body=new THREE.Mesh(new THREE.BoxGeometry(width,height,depth),wall);body.position.y=height/2;body.castShadow=true;body.receiveShadow=true;group.add(body);
  addBox(group,std(0x111922,.55,.5),0,height+.18,0,width+.6,.36,depth+.6,true);
  const edge=new THREE.Mesh(new THREE.BoxGeometry(width+.5,.16,depth+.5),std(0x202c38,.72,.28,0x173b4a,.35));edge.position.set(0,height+.36,0);group.add(edge);
@@ -162,7 +171,7 @@ function makeVehicle(kind='civilian',color=0x0d7482){
 function attachModel(vehicle,key,target=4.9){
  const t=templates[key];if(!t)return;const model=normalizeVehicleModel(t.model,target);vehicle.remove(vehicle.userData.placeholder);vehicle.add(model);vehicle.userData.model=model;vehicle.userData.wheels=[];
 }
-function loadModel(key,path){return loader.loadAsync(path).then(g=>{templates[key]={model:g.scene,animations:g.animations||[]};return templates[key];}).catch(e=>{console.warn('Model load failed:',key,e);return null;});}
+function loadModel(key,path){return loader.loadAsync(path).then(g=>{g.scene.traverse(o=>{if(!o.isMesh)return;o.castShadow=true;o.receiveShadow=true;const mats=Array.isArray(o.material)?o.material:[o.material];for(const m of mats){if(!m)continue;if('envMapIntensity'in m)m.envMapIntensity=1.25;if(m.isMeshStandardMaterial||m.isMeshPhysicalMaterial){m.roughness=Math.min(m.roughness??.6,.72);if(m.metalness!==undefined)m.metalness=Math.max(m.metalness,.12);if(m.isMeshPhysicalMaterial){m.clearcoat=Math.max(m.clearcoat||0,.72);m.clearcoatRoughness=Math.min(m.clearcoatRoughness??.25,.2);}}m.needsUpdate=true;}});templates[key]={model:g.scene,animations:g.animations||[]};return templates[key];}).catch(e=>{console.warn('Model load failed:',key,e);return null;});}
 const player=makeVehicle('player',0x0b8ba0);scene.add(player);player.position.set(0,0,0);
 const underglow=new THREE.PointLight(0x05dfff,18,12,2);underglow.position.set(0,.4,0);player.add(underglow);
 for(const x of [-.68,.68]){const spot=new THREE.SpotLight(0xbcefff,82,88,Math.PI/8,.58,1.35);spot.position.set(x,.8,-1.75);spot.target.position.set(x*.8,.1,-40);player.add(spot,spot.target);}
@@ -332,6 +341,6 @@ function animate(){
  composer.render();
 }
 animate();
-window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.4));composer.setSize(innerWidth,innerHeight);});
+window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio||1,innerWidth<900?1.15:1.65));composer.setSize(innerWidth,innerHeight);});
 window.NEON_DEBUG=()=>({mode:state.mode,speed:state.speed,x:state.x,z:state.z,heat:state.heat,pursuit:state.pursuit,drift:state.driftScore,blocks:cityBlocks.size,traffic:traffic.length,rivals:rivals.length,police:police.length});
-console.info('NEON DISTRICT 0.5.0: breakable lamps, signs, signals, bollards and glass; cosmetic collision damage; debris physics; neon city, drift and police pursuit.');
+console.info('NEON DISTRICT 0.6.0: physically based wet asphalt with bump/roughness maps, facade microdetail, improved car clearcoat, adaptive high-resolution rendering and restrained bloom.');
