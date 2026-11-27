@@ -49,12 +49,12 @@ const roadMaterialH=new THREE.MeshPhysicalMaterial({map:roadTexH,bumpMap:roadBum
 const roadMaterialV=new THREE.MeshPhysicalMaterial({map:roadTexV,bumpMap:roadBump,bumpScale:.075,roughnessMap:roadRough,color:0x9aa8b2,metalness:.08,roughness:.4,clearcoat:.58,clearcoatRoughness:.2,envMapIntensity:1.1});
 const sidewalkGeo=new THREE.PlaneGeometry(BLOCK-ROAD,BLOCK-ROAD),sidewalkMat=std(0x28333c,.12,.82);
 scene.add(new THREE.HemisphereLight(0x9fc7e4,0x141923,.63));
-const moon=new THREE.DirectionalLight(0x90b8d7,1.45);moon.position.set(-60,95,-70);moon.castShadow=true;moon.shadow.mapSize.set(1024,1024);moon.shadow.camera.left=-120;moon.shadow.camera.right=120;moon.shadow.camera.top=120;moon.shadow.camera.bottom=-120;moon.shadow.bias=-.00016;scene.add(moon);
+const moon=new THREE.DirectionalLight(0x90b8d7,1.45);moon.position.set(-60,95,-70);moon.castShadow=true;moon.shadow.mapSize.set(innerWidth<900?1024:2048,innerWidth<900?1024:2048);moon.shadow.camera.left=-120;moon.shadow.camera.right=120;moon.shadow.camera.top=120;moon.shadow.camera.bottom=-120;moon.shadow.bias=-.00016;scene.add(moon);
 const fill=new THREE.PointLight(0x173e60,82,260,2);fill.position.set(0,35,-20);scene.add(fill);
 const rose=new THREE.PointLight(0x772b64,42,180,2);rose.position.set(85,15,-100);scene.add(rose);
 const streetGlowOffsets=[[-17,5,-26],[17,5,-26],[-17,5,26],[17,5,26]];
 const streetGlowPool=[0xffbd78,0x49dff0,0xff5a9e,0x8dcaff].map(color=>{const l=new THREE.PointLight(color,10,34,2);scene.add(l);return l;});
-new RGBELoader().load('./assets/hansaplatz_1k.hdr',tex=>{tex.mapping=THREE.EquirectangularReflectionMapping;scene.environment=tex;scene.environmentIntensity=.34;},undefined,e=>console.warn('HDR environment unavailable',e));
+new RGBELoader().load('./assets/hansaplatz_1k.hdr',tex=>{tex.mapping=THREE.EquirectangularReflectionMapping;scene.environment=tex;scene.environmentIntensity=.78;},undefined,e=>console.warn('HDR environment unavailable',e));
 const sky=new THREE.Mesh(new THREE.SphereGeometry(900,32,24),new THREE.MeshBasicMaterial({color:0x090f1b,side:THREE.BackSide}));sky.position.y=80;scene.add(sky);
 const starsGeo=new THREE.BufferGeometry(),stars=new Float32Array(550*3);for(let i=0;i<550;i++){stars[i*3]=(Math.random()-.5)*1600;stars[i*3+1]=120+Math.random()*250;stars[i*3+2]=(Math.random()-.5)*1600;}starsGeo.setAttribute('position',new THREE.BufferAttribute(stars,3));scene.add(new THREE.Points(starsGeo,new THREE.PointsMaterial({color:0x9fc0d8,size:.8,transparent:true,opacity:.28})));
 
@@ -255,7 +255,7 @@ function addSmoke(pos,velocity=V3()){
 }
 function updateSmoke(dt){for(let i=smoke.length-1;i>=0;i--){const p=smoke[i];p.userData.life-=dt;p.position.addScaledVector(p.userData.velocity,dt);p.scale.addScalar(dt*.85);p.material.opacity=Math.max(0,p.userData.life/p.userData.max*.3);if(p.userData.life<=0){scene.remove(p);p.geometry.dispose();p.material.dispose();smoke.splice(i,1);}}}
 function createPuddles(){
- const material=new THREE.MeshPhysicalMaterial({color:0x31566a,metalness:.9,roughness:.08,transparent:true,opacity:.46,clearcoat:1,depthWrite:false});
+ const material=new THREE.MeshPhysicalMaterial({color:0x557180,metalness:0,roughness:.075,transparent:true,opacity:.52,clearcoat:1,clearcoatRoughness:.035,envMapIntensity:1.6,depthWrite:false});
  for(let i=0;i<28;i++){const p=new THREE.Mesh(new THREE.CircleGeometry(1,24),material);p.rotation.x=-Math.PI/2;p.rotation.z=Math.random()*Math.PI;p.position.set((Math.random()-.5)*400,-.005,(Math.random()-.5)*400);p.scale.set(2+Math.random()*8,.4+Math.random()*2,1);scene.add(p);}
 }
 createPuddles();
@@ -343,4 +343,4 @@ function animate(){
 animate();
 window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio||1,innerWidth<900?1.15:1.65));composer.setSize(innerWidth,innerHeight);});
 window.NEON_DEBUG=()=>({mode:state.mode,speed:state.speed,x:state.x,z:state.z,heat:state.heat,pursuit:state.pursuit,drift:state.driftScore,blocks:cityBlocks.size,traffic:traffic.length,rivals:rivals.length,police:police.length});
-console.info('NEON DISTRICT 0.6.0: physically based wet asphalt with bump/roughness maps, facade microdetail, improved car clearcoat, adaptive high-resolution rendering and restrained bloom.');
+console.info('NEON DISTRICT 0.6.0: PBR wet asphalt, facade microdetail, HDR reflections, car clearcoat, adaptive rendering, restrained bloom and existing destruction/drift/police systems.');
