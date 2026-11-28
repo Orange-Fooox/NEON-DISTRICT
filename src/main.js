@@ -69,9 +69,10 @@ function roadTexture(){
  return texFromCanvas(c,7,1);
 }
 const roadTexH=roadTexture(),roadTexV=roadTexH.clone();roadTexV.needsUpdate=true;roadTexV.rotation=Math.PI/2;roadTexV.center.set(.5,.5);
-const roadBump=makeSurfaceDetail(1024,512,914),roadRough=makeSurfaceDetail(1024,512,331),roadNormal=normalFromHeightMap(roadBump,3.1);
+const roadBump=makeSurfaceDetail(1024,512,914),roadRough=makeSurfaceDetail(1024,512,331),roadNormal=normalFromHeightMap(roadBump,3.1),roadBumpV=roadBump.clone(),roadRoughV=roadRough.clone(),roadNormalV=roadNormal.clone();
+for(const texture of [roadBumpV,roadRoughV,roadNormalV]){texture.rotation=Math.PI/2;texture.center.set(.5,.5);texture.needsUpdate=true;}
 const roadMaterialH=new THREE.MeshPhysicalMaterial({map:roadTexH,normalMap:roadNormal,normalScale:new THREE.Vector2(.72,.72),bumpMap:roadBump,bumpScale:.035,roughnessMap:roadRough,color:0x9aa8b2,metalness:.08,roughness:.38,clearcoat:.62,clearcoatRoughness:.19,envMapIntensity:1.15});
-const roadMaterialV=new THREE.MeshPhysicalMaterial({map:roadTexV,normalMap:roadNormal,normalScale:new THREE.Vector2(.72,.72),bumpMap:roadBump,bumpScale:.035,roughnessMap:roadRough,color:0x9aa8b2,metalness:.08,roughness:.4,clearcoat:.58,clearcoatRoughness:.2,envMapIntensity:1.1});
+const roadMaterialV=new THREE.MeshPhysicalMaterial({map:roadTexV,normalMap:roadNormalV,normalScale:new THREE.Vector2(.72,.72),bumpMap:roadBumpV,bumpScale:.035,roughnessMap:roadRoughV,color:0x9aa8b2,metalness:.08,roughness:.4,clearcoat:.58,clearcoatRoughness:.2,envMapIntensity:1.1});
 function makeSidewalkTexture(){
  const c=document.createElement('canvas');c.width=1024;c.height=1024;const x=c.getContext('2d');x.scale(2,2);x.fillStyle='#62686a';x.fillRect(0,0,512,512);
  // Dense mineral grain, pores and aggregate variation survive close camera views.
