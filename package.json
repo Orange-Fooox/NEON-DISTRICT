@@ -1,9 +1,9 @@
 {
   "name": "neon-district",
-  "version": "0.18.0",
+  "version": "0.19.0",
   "private": true,
   "type": "module",
-  "description": "Native-resolution WebGL night racing prototype with generated PBR normal maps, dynamic traffic lighting, animated signals, procedural street furniture and animated vehicle wheels",
+  "description": "Native-resolution WebGL night racing prototype with PBR normal maps, dynamic headlights, animated traffic signals, procedural street furniture, wheel animation and brake lights",
   "scripts": {
     "serve": "python -m http.server 8000",
     "check": "node --check src/main.js"
