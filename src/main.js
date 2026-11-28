@@ -362,7 +362,7 @@ function deformPlayerBody(){
  player.updateMatrixWorld(true);const invRoot=player.matrixWorld.clone().invert();
  const depth=Math.min(.34,damage*.115),side=damage>1.35?-.22:0;
  for(const panel of panels){
-  const {mesh,base}=panel,pos=mesh.geometry.getAttribute('position'),toRoot=invRoot.clone().multiply(mesh.matrixWorld),fromRoot=toRoot.clone().invert(),invMesh=mesh.matrixWorld.clone().invert();
+  const {mesh,base}=panel,pos=mesh.geometry.getAttribute('position'),toRoot=invRoot.clone().multiply(mesh.matrixWorld),invMesh=mesh.matrixWorld.clone().invert();
   const local=new THREE.Vector3(),p=new THREE.Vector3(),world=new THREE.Vector3(),updated=new THREE.Vector3();
   for(let i=0;i<pos.count;i++){
    const k=i*3;local.set(base[k],base[k+1],base[k+2]);p.copy(local).applyMatrix4(toRoot);
@@ -582,4 +582,4 @@ function animate(){
 animate();
 window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);});
 window.NEON_DEBUG=()=>({mode:state.mode,speed:state.speed,x:state.x,z:state.z,heat:state.heat,pursuit:state.pursuit,drift:state.driftScore,blocks:cityBlocks.size,traffic:traffic.length,rivals:rivals.length,police:police.length,render:{width:renderer.domElement.width,height:renderer.domElement.height,pixelRatio:renderer.getPixelRatio(),maxAnisotropy:renderer.capabilities.getMaxAnisotropy(),webgl2:renderer.capabilities.isWebGL2,drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles}});
-console.info('NEON DISTRICT 0.19.0: native-resolution WebGL, SMAA, high-anisotropy materials, detailed wet-night surfaces and street-life props.');
+console.info('NEON DISTRICT 0.20.0: native-resolution WebGL, SMAA, high-anisotropy materials, detailed wet-night surfaces and street-life props.');
