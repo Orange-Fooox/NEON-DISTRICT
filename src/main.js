@@ -331,9 +331,13 @@ const crackedPane=new THREE.Mesh(new THREE.BoxGeometry(1.15,.42,.025),brokenGlas
 const crackMat=new THREE.LineBasicMaterial({color:0xd9edf0,transparent:true,opacity:.8});
 for(const side of [-1,1]){const points=[new THREE.Vector3(0,1.12,-.92),new THREE.Vector3(side*.32,1.23,-.93),new THREE.Vector3(side*.5,1.04,-.94),new THREE.Vector3(side*.68,1.19,-.93)];damageRig.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(points),crackMat));}
 const carLoads=Promise.all([loadModel('sport','./assets/player-car.glb'),loadModel('police','./assets/police-car.glb'),loadModel('sedan','./assets/silver-sedan.glb'),loadModel('suv','./assets/black-suv.glb')]).then(()=>{
- attachModel(player,'sport',4.9);traffic.forEach((c,i)=>attachModel(c,i%3===0?'suv':'sedan',4.8));rivals.forEach(c=>attachModel(c,'sport',4.9));police.forEach(c=>attachModel(c,'police',4.9));$('loading').classList.add('done');
+ attachModel(player,'sport',4.9);traffic.forEach((c,i)=>attachModel(c,i%3===0?'suv':'sedan',4.8));rivals.forEach(c=>attachModel(c,'sport',4.9));police.forEach(c=>attachModel(c,'police',4.9));
 });
-setTimeout(()=>$('loading').classList.add('done'),8500);
+Promise.all([carLoads,cityAssetPromise,surfaceAssetsReady]).then(([,cityReady])=>{
+ if(cityReady)$('loading').classList.add('done');
+ else $('loading').querySelector('small').textContent='ГОРОДСКАЯ МОДЕЛЬ НЕ ЗАГРУЖЕНА — ПРОВЕРЬТЕ ЗАГРУЗЧИК';
+});
+setTimeout(()=>$('loading').classList.add('done'),30000);
 function labelSprite(text,color='#5cebf4'){
  const c=document.createElement('canvas');c.width=512;c.height=112;const x=c.getContext('2d');x.fillStyle='rgba(3,8,15,.76)';x.fillRect(0,12,512,88);x.strokeStyle=color;x.lineWidth=4;x.strokeRect(3,14,506,84);x.fillStyle=color;x.font='bold 54px Arial';x.textAlign='center';x.textBaseline='middle';x.fillText(text,256,58);
  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:texFromCanvas(c),transparent:true,depthWrite:false}));s.scale.set(2.7,.62,1);s.position.y=2.8;return s;
