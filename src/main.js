@@ -118,6 +118,10 @@ function makeBuilding(seed,x,z,width,depth,height,colorIndex){
  const shopGlass=new THREE.MeshPhysicalMaterial({color:0x102632,metalness:.68,roughness:.16,clearcoat:1,emissive:0x0b2630,emissiveIntensity:.42});
  addBox(group,std(0x080d13,.65,.38),0,2.25,depth/2+.12,width*.82,4.35,.22,true);
  addBox(group,shopGlass,0,2.35,depth/2+.25,width*.76,3.55,.08);
+ // Projecting rain canopy, ribbed underside and illuminated fascia over the shop entrance.
+ addBox(group,std(0x182a34,.72,.28),0,4.35,depth/2+.82,width*.86,.18,1.25,true);
+ addBox(group,std(seed%2?0x173c49:0x4a263b,.45,.36,seed%2?0x0b8795:0x8d2856,.55),0,4.47,depth/2+.82,width*.84,.16,.08);
+ for(let rib=-2;rib<=2;rib++)addBox(group,std(0x71838a,.7,.32),rib*width*.14,4.245,depth/2+.82,.045,.08,1.12);
  for(let k=-2;k<=2;k++)addBox(group,std(0x637681,.72,.28),k*width*.145,2.35,depth/2+.32,.1,3.8,.12);
  addBox(group,std(0x283943,.8,.28),0,4.55,depth/2+.2,width*.84,.18,.3);
  // Repeating architectural floor bands, projecting ledges and vertical metal fins.
@@ -138,9 +142,52 @@ function makeBuilding(seed,x,z,width,depth,height,colorIndex){
 }
 function streetLamp(){
  const g=new THREE.Group();addBox(g,metal,0,3.9,0,.2,7.8,.2,true);addBox(g,metal,.9,7.65,0,2.1,.16,.16,true);
- const arm=addBox(g,std(0x394751,.8,.3),.9,7.65,0,2.1,.16,.16,true);
  const bulb=new THREE.Mesh(new THREE.BoxGeometry(.9,.2,.7),new THREE.MeshBasicMaterial({color:0xe3fbff}));bulb.position.set(1.7,7.55,0);g.add(bulb);
  const halo=new THREE.Mesh(new THREE.SphereGeometry(.34,10,8),new THREE.MeshBasicMaterial({color:0xffd69a,transparent:true,opacity:.18}));halo.position.copy(bulb.position);g.add(halo);
+ g.userData.breakable=true;g.userData.broken=false;return g;
+}
+const streetPropMats={
+ cabinet:std(0x26343d,.62,.38),dark:std(0x101820,.35,.62),steel:std(0x687780,.78,.3),
+ glass:new THREE.MeshPhysicalMaterial({color:0x17313d,metalness:.45,roughness:.16,clearcoat:1,emissive:0x0b3540,emissiveIntensity:.55}),
+ amber:new THREE.MeshBasicMaterial({color:0xffb84a}),cyan:new THREE.MeshBasicMaterial({color:0x43e7ef}),
+ wood:std(0x493b30,.05,.88),leaf:std(0x173d3b,.05,.92),leaf2:std(0x28584d,.04,.9)
+};
+const propCylinder=new THREE.CylinderGeometry(.12,.16,.18,10);
+function makeStreetProp(seed){
+ const g=new THREE.Group(),variant=seed%4;
+ if(variant===0){
+  // Illuminated vending machine with a glass product bay and control panel.
+  addBox(g,streetPropMats.cabinet,0,1.15,0,1.15,2.3,.72,true);
+  addBox(g,streetPropMats.glass,-.12,1.35,.37,.72,1.25,.035);
+  addBox(g,streetPropMats.dark,.42,1.25,.39,.22,.95,.035);
+  addBox(g,streetPropMats.cyan,.42,1.68,.415,.11,.08,.025);
+  addBox(g,streetPropMats.amber,.42,1.48,.415,.07,.07,.025);
+  addBox(g,streetPropMats.steel,0,2.34,0,1.22,.08,.78);
+  g.userData.propType='vending';
+ }else if(variant===1){
+  // Heavy steel waste container with lid, reinforced corners and small wheels.
+  addBox(g,streetPropMats.cabinet,0,.72,0,1.65,1.35,1.12,true);
+  addBox(g,streetPropMats.steel,0,1.43,-.04,1.78,.16,1.2,true);
+  addBox(g,streetPropMats.dark,0,.18,.58,1.25,.24,.08);
+  for(const x of [-.58,.58]){const wheel=new THREE.Mesh(propCylinder,streetPropMats.dark);wheel.rotation.z=Math.PI/2;wheel.position.set(x,.18,-.35);g.add(wheel);}
+  g.userData.propType='dumpster';
+ }else if(variant===2){
+  // Concrete planter and a compact rain-darkened street tree.
+  addBox(g,streetPropMats.steel,0,.38,0,1.9,.76,1.55,true);
+  addBox(g,streetPropMats.dark,0,.79,0,1.72,.08,1.38);
+  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.13,.2,2.2,7),streetPropMats.wood);trunk.position.y=1.9;trunk.castShadow=true;g.add(trunk);
+  for(const [x,y,z,scale] of [[0,3.05,0,1.1],[-.48,2.85,.08,.78],[.48,2.82,-.06,.82],[0,3.55,.08,.72]]){
+   const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(scale,1),seed%2?streetPropMats.leaf:streetPropMats.leaf2);crown.position.set(x,y,z);crown.castShadow=true;g.add(crown);
+  }
+  g.userData.propType='planter';
+ }else{
+  // Street-side electrical cabinet with ventilation slots and warning lamp.
+  addBox(g,streetPropMats.cabinet,0,.9,0,1.2,1.8,.72,true);
+  addBox(g,streetPropMats.steel,0,1.84,0,1.28,.12,.8);
+  for(let i=0;i<6;i++)addBox(g,streetPropMats.dark,-.25,.72+i*.13,.37,.55,.035,.025);
+  const lamp=new THREE.Mesh(new THREE.SphereGeometry(.09,8,6),streetPropMats.amber);lamp.position.set(.42,1.57,.39);g.add(lamp);
+  g.userData.propType='utility';
+ }
  g.userData.breakable=true;g.userData.broken=false;return g;
 }
 function buildBlock(ix,iz){
@@ -149,6 +196,8 @@ function buildBlock(ix,iz){
  const count=1+(rand(1)>.7?1:0);
  for(let i=0;i<count;i++){const w=22+rand(2+i)*23,d=22+rand(5+i)*26,h=18+rand(8+i)*64,xx=(rand(12+i)-.5)*55,zz=(rand(16+i)-.5)*55;root.add(makeBuilding(seed+i*3,xx,zz,w,d,h,i+seed));}
  const la=streetLamp();la.position.set(-43,0,-43);root.add(la);
+ // One deterministic street-life landmark per block keeps the sidewalks from feeling empty.
+ const streetProp=makeStreetProp(seed%4);streetProp.position.set(0,0,43);streetProp.rotation.y=(seeded(seed,91)-.5)*.28;root.add(streetProp);
  // A freestanding shopfront glass panel can shatter into short-lived fragments.
  const shopfront=new THREE.Group();addBox(shopfront,std(0x102632,.55,.12,0x12313a,.25),0,1.8,0,4.2,3.6,.12,true);for(const x of [-2.1,0,2.1])addBox(shopfront,metal,x,1.8,.09,.09,3.8,.2,true);shopfront.position.set(44,0,0);shopfront.userData.breakable=true;shopfront.userData.broken=false;shopfront.userData.propType='glass';root.add(shopfront);
  // Breakable roadside props: traffic sign, signal head and protective bollards.
@@ -387,4 +436,4 @@ function animate(){
 animate();
 window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio||1,innerWidth<900?1.15:1.65));composer.setSize(innerWidth,innerHeight);});
 window.NEON_DEBUG=()=>({mode:state.mode,speed:state.speed,x:state.x,z:state.z,heat:state.heat,pursuit:state.pursuit,drift:state.driftScore,blocks:cityBlocks.size,traffic:traffic.length,rivals:rivals.length,police:police.length});
-console.info('NEON DISTRICT 0.10.0: high-detail procedural facades, weathered concrete sidewalks, layered neon architecture, rival collisions and wet-night city rendering.');
+console.info('NEON DISTRICT 0.11.0: street-life props, rain canopies, detailed procedural facades, rival collisions and wet-night city rendering.');
