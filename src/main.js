@@ -336,8 +336,8 @@ function normalizeVehicleModel(source,targetLength=4.8){
 }
 function makeVehicle(kind='civilian',color=0x0d7482){
  const root=new THREE.Group(),placeholder=carPlaceholder(color);root.add(placeholder);root.userData.placeholder=placeholder;root.userData.kind=kind;root.userData.wheels=placeholder.userData.wheels||[];
- const headMat=new THREE.MeshBasicMaterial({color:0xd7f4ff}),tailMat=new THREE.MeshBasicMaterial({color:0xff2336});
- for(const x of [-.62,.62]){const h=new THREE.Mesh(new THREE.BoxGeometry(.5,.12,.08),headMat);h.position.set(x,.68,-2.28);root.add(h);const t=new THREE.Mesh(new THREE.BoxGeometry(.45,.12,.08),tailMat);t.position.set(x,.68,2.28);root.add(t);}
+ const headMat=new THREE.MeshBasicMaterial({color:0xd7f4ff}),tailMat=new THREE.MeshStandardMaterial({color:0x4b1018,emissive:0xff2038,emissiveIntensity:.62,roughness:.3,metalness:.12});root.userData.tailLights=[];
+ for(const x of [-.62,.62]){const h=new THREE.Mesh(new THREE.BoxGeometry(.5,.12,.08),headMat);h.position.set(x,.68,-2.28);root.add(h);const t=new THREE.Mesh(new THREE.BoxGeometry(.45,.12,.08),tailMat.clone());t.position.set(x,.68,2.28);root.add(t);root.userData.tailLights.push(t.material);}
  if(kind==='police'){
   addBox(root,std(0x151a20,.5,.28),0,1.5,-.05,1.35,.16,.28);
   const red=new THREE.Mesh(new THREE.BoxGeometry(.43,.2,.3),new THREE.MeshBasicMaterial({color:0xff113d,transparent:true}));red.position.set(-.43,1.63,-.05);root.add(red);
@@ -347,11 +347,13 @@ function makeVehicle(kind='civilian',color=0x0d7482){
  }
  return root;
 }
+function setBrakeLights(vehicle,active){for(const material of vehicle.userData.tailLights||[])material.emissiveIntensity=active?2.8:.62;for(const light of vehicle.userData.brakeGlow||[])light.intensity=active?4.5:0;}
 function attachModel(vehicle,key,target=4.9){
  const t=templates[key];if(!t)return;const model=normalizeVehicleModel(t.model,target),wheels=[];model.traverse(o=>{if(o.isMesh&&/(wheel|tire|tyre|rim)/i.test(o.name))wheels.push(o);});vehicle.remove(vehicle.userData.placeholder);vehicle.add(model);vehicle.userData.model=model;vehicle.userData.wheels=wheels;
 }
 function loadModel(key,path){return loader.loadAsync(path).then(g=>{g.scene.traverse(o=>{if(!o.isMesh)return;o.castShadow=true;o.receiveShadow=true;const mats=Array.isArray(o.material)?o.material:[o.material];for(const m of mats){if(!m)continue;if('envMapIntensity'in m)m.envMapIntensity=1.25;if(m.isMeshStandardMaterial||m.isMeshPhysicalMaterial){m.roughness=Math.min(m.roughness??.6,.72);if(m.metalness!==undefined)m.metalness=Math.max(m.metalness,.12);if(m.isMeshPhysicalMaterial){m.clearcoat=Math.max(m.clearcoat||0,.72);m.clearcoatRoughness=Math.min(m.clearcoatRoughness??.25,.2);}}m.needsUpdate=true;}});templates[key]={model:g.scene,animations:g.animations||[]};return templates[key];}).catch(e=>{console.warn('Model load failed:',key,e);return null;});}
 const player=makeVehicle('player',0x0b8ba0);scene.add(player);player.position.set(0,0,0);
+player.userData.brakeGlow=[-.62,.62].map(x=>{const light=new THREE.PointLight(0xff2038,0,7,2);light.position.set(x,.72,2.35);player.add(light);return light;});
 const underglow=new THREE.PointLight(0x05dfff,18,12,2);underglow.position.set(0,.4,0);player.add(underglow);
 for(const x of [-.68,.68]){const spot=new THREE.SpotLight(0xbcefff,82,88,Math.PI/8,.58,1.35);spot.position.set(x,.8,-1.75);spot.target.position.set(x*.8,.1,-40);player.add(spot,spot.target);}
 const damageRig=new THREE.Group();damageRig.visible=false;player.add(damageRig);player.userData.damage=0;player.userData.damageRig=damageRig;
@@ -481,6 +483,7 @@ function addSkidMarks(){
 }
 function updatePlayer(dt){
  const throttle=keys.w||keys.arrowup?1:0,brake=keys.s||keys.arrowdown?1:0,steer=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),hand=!!keys.space,boost=!!keys.shift&&state.nitro>0&&state.speed>28;
+ setBrakeLights(player,brake>0||hand&&state.speed>12);
  if(throttle)state.speed+=(boost?86:60)*dt;else state.speed-=9.5*dt;if(brake)state.speed-=(state.speed>20?128:52)*dt;
  if(boost){state.speed+=45*dt;state.nitro=Math.max(0,state.nitro-24*dt);}else state.nitro=Math.min(100,state.nitro+(hand?2.2:4.4)*dt);
  const onRoad=isOnRoad(state.x,state.z),max=onRoad?245:120;state.speed=clamp(state.speed,0,max+(boost?24:0));if(!onRoad)state.speed=Math.max(0,state.speed-9*dt);state.topSpeed=Math.max(state.topSpeed,state.speed);
