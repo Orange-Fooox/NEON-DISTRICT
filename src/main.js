@@ -99,6 +99,29 @@ const starsGeo=new THREE.BufferGeometry(),stars=new Float32Array(550*3);for(let 
 function makeFacade(seed){
  const c=document.createElement('canvas');c.width=640;c.height=1280;const x=c.getContext('2d');x.scale(1.25,1.25);
  const bases=['#111923','#171f2a','#20242c','#101923','#25242a'];x.fillStyle=bases[Math.floor(seeded(seed,1)*bases.length)];x.fillRect(0,0,512,1024);
+ // Fine concrete grain, mineral speckling and subtle panel-to-panel value shifts.
+ // Deterministic marks keep generated blocks stable while adding high-frequency surface detail.
+ for(let i=0;i<4200;i++){
+  const px=seeded(seed+101,i)*512,py=seeded(seed+103,i)*1024,size=.35+seeded(seed+107,i)*1.45;
+  const light=seeded(seed+109,i)>.57,alpha=.025+seeded(seed+113,i)*.075;
+  x.fillStyle=light?'rgba(184,204,211,'+alpha+')':'rgba(0,3,8,'+alpha+')';
+  x.fillRect(px,py,size,size*(1+seeded(seed+127,i)*2.8));
+ }
+ for(let panel=0;panel<48;panel++){
+  const px=(panel%6)*86+seeded(seed+131,panel)*12,py=Math.floor(panel/6)*128+seeded(seed+137,panel)*24;
+  const shade=.025+seeded(seed+139,panel)*.055;
+  x.fillStyle='rgba(0,0,0,'+shade+')';x.fillRect(px,py,54+seeded(seed+149,panel)*22,2+seeded(seed+151,panel)*5);
+  x.fillStyle='rgba(175,195,205,'+(shade*.42)+')';x.fillRect(px+2,py+5,38+seeded(seed+157,panel)*24,1);
+ }
+ // Rain-borne dirt accumulates beneath sills and along vertical concrete joints.
+ for(let seam=0;seam<8;seam++){
+  const sx=seam*64+seeded(seed+163,seam)*10;
+  for(let streak=0;streak<18;streak++){
+   const sy=seeded(seed+167,seam,streak)*1024,len=18+seeded(seed+173,seam,streak)*150;
+   x.fillStyle='rgba(0,4,9,'+(.025+seeded(seed+179,seam,streak)*.065)+')';
+   x.fillRect(sx+seeded(seed+181,seam,streak)*5,sy,1+seeded(seed+191,seam,streak)*2,len);
+  }
+ }
  const glow=document.createElement('canvas');glow.width=640;glow.height=1280;const g=glow.getContext('2d');g.scale(1.25,1.25);g.fillStyle='#000';g.fillRect(0,0,512,1024);
  // Concrete facade panels, weathering and rain streaks give each generated tower a less synthetic surface.
  for(let row=0;row<16;row++){
@@ -624,4 +647,4 @@ function animate(){
 animate();
 window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);});
 window.NEON_DEBUG=()=>({mode:state.mode,speed:state.speed,x:state.x,z:state.z,heat:state.heat,pursuit:state.pursuit,drift:state.driftScore,blocks:cityBlocks.size,traffic:traffic.length,rivals:rivals.length,police:police.length,render:{width:renderer.domElement.width,height:renderer.domElement.height,pixelRatio:renderer.getPixelRatio(),maxAnisotropy:renderer.capabilities.getMaxAnisotropy(),webgl2:renderer.capabilities.isWebGL2,drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles}});
-console.info('NEON DISTRICT 0.25.0: instanced animated puddle ripples, lane-aware traffic braking and native-resolution wet-night rendering.');
+console.info('NEON DISTRICT 0.26.0: micro-detailed weathered facade textures, instanced puddle ripples and native-resolution wet-night rendering.');
