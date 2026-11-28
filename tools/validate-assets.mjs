@@ -9,7 +9,7 @@ const readme = fs.readFileSync('README.md', 'utf8');
 const credits = fs.readFileSync('ASSET-CREDITS.md', 'utf8');
 const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
 
-assert.equal(pkg.version, '0.33.0');
+assert.equal(pkg.version, '0.34.0');
 assert.ok(main.includes('NEON DISTRICT ' + pkg.version + ':'), 'runtime version marker mismatch');
 assert.ok(index.includes('СБОРКА ' + pkg.version), 'menu version mismatch');
 assert.ok(readme.includes('Текущая версия: ' + pkg.version), 'README version mismatch');
@@ -29,6 +29,10 @@ for (const assetPath of [
 ]) assert.ok(main.includes(assetPath), 'imported city model reference missing: ' + assetPath);
 
 assert.ok(main.includes('mergeGeometries(batch.geometries,false)'), 'imported mesh batching missing');
+assert.ok(main.includes('const nightEnvironmentReady=new Promise'), 'real HDRI readiness gate missing');
+assert.ok(main.includes('scene.background=texture;scene.backgroundIntensity=.72'), 'photographic HDRI background missing');
+assert.ok(!main.includes('new THREE.SphereGeometry(900,48,32)'), 'procedural flat sky sphere returned');
+assert.ok(main.includes('surfaceAssetsReady,nightEnvironmentReady'), 'loading gate does not await real HDRI');
 assert.ok(main.includes('Imported city asset draw-call batching:'), 'mesh batching telemetry missing');
 assert.ok(main.includes("loadSurfaceSet('asphalt'"), 'scanned asphalt maps missing');
 assert.ok(main.includes("loadSurfaceSet('concrete'"), 'scanned concrete maps missing');

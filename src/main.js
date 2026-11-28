@@ -71,16 +71,22 @@ const rose=new THREE.PointLight(0x772b64,42,180,2);rose.position.set(85,15,-100)
 const streetGlowOffsets=[[-17,5,-26],[17,5,-26],[-17,5,26],[17,5,26]];
 const streetGlowPool=[0xffbd78,0x49dff0,0xff5a9e,0x8dcaff].map(color=>{const l=new THREE.PointLight(color,10,34,2);scene.add(l);return l;});
 const pmrem=new THREE.PMREMGenerator(renderer);pmrem.compileEquirectangularShader();
-function applyNightEnvironment(texture){
- texture.mapping=THREE.EquirectangularReflectionMapping;
- const target=pmrem.fromEquirectangular(texture);scene.environment=target.texture;scene.environmentIntensity=1.05;scene.userData.environmentTarget=target;
- texture.dispose();pmrem.dispose();
-}
-new RGBELoader().load('./assets/hdr/modern_buildings_night_4k.hdr',applyNightEnvironment,undefined,error=>{
- console.warn('4K night HDRI unavailable; trying bundled Hansaplatz HDRI.',error);
- new RGBELoader().load('./assets/hansaplatz_1k.hdr',applyNightEnvironment,undefined,fallbackError=>console.warn('No HDR environment available.',fallbackError));
+const nightEnvironmentReady=new Promise(resolve=>{
+ const applyNightEnvironment=texture=>{
+  texture.mapping=THREE.EquirectangularReflectionMapping;
+  const target=pmrem.fromEquirectangular(texture);
+  scene.environment=target.texture;scene.environmentIntensity=1.05;scene.userData.environmentTarget=target;
+  // Use the same real HDR panorama for the visible skyline and for physically based reflections.
+  scene.background=texture;scene.backgroundIntensity=.72;scene.userData.backgroundEnvironment=texture;
+  pmrem.dispose();resolve(true);
+ };
+ new RGBELoader().load('./assets/hdr/modern_buildings_night_4k.hdr',applyNightEnvironment,undefined,error=>{
+  console.warn('4K night HDRI unavailable; loading bundled real HDRI.',error);
+  new RGBELoader().load('./assets/hansaplatz_1k.hdr',applyNightEnvironment,undefined,fallbackError=>{
+   console.error('No real night HDRI available; gameplay remains locked.',fallbackError);resolve(false);
+  });
+ });
 });
-const sky=new THREE.Mesh(new THREE.SphereGeometry(900,48,32),new THREE.MeshBasicMaterial({color:0x070b12,side:THREE.BackSide}));sky.position.y=80;scene.add(sky);
 
 const cityAssets={facade:null,facadeSize:null,factory:null,factorySize:null,streetLamp:null,streetLampSize:null,hydrant:null,hydrantSize:null};
 function normalizeCityAsset(gltf){
@@ -397,13 +403,13 @@ const carLoads=Promise.all([loadModel('sport','./assets/player-car.glb'),loadMod
  attachModel(player,'sport',4.9);traffic.forEach((c,i)=>attachModel(c,i%3===0?'suv':'sedan',4.8));rivals.forEach(c=>attachModel(c,'sport',4.9));police.forEach(c=>attachModel(c,'police',4.9));
  return true;
 });
-Promise.all([carLoads,cityAssetPromise,surfaceAssetsReady]).then(([carsReady,cityResults,surfaceResults])=>{
+Promise.all([carLoads,cityAssetPromise,surfaceAssetsReady,nightEnvironmentReady]).then(([carsReady,cityResults,surfaceResults,environmentReady])=>{
  const surfacesReady=surfaceResults.every(Boolean);
- if(carsReady&&cityResults&&surfacesReady){
+ if(carsReady&&cityResults&&surfacesReady&&environmentReady){
   $('loading').querySelector('small').textContent='ИМПОРТИРОВАННЫЕ МОДЕЛИ И PBR-МАТЕРИАЛЫ ЗАГРУЖЕНЫ';
   $('loading').classList.add('done');
  }else{
-  const missing=[];if(!carsReady)missing.push('АВТОМОБИЛИ GLTF');if(!cityResults)missing.push('АРХИТЕКТУРА GLTF');if(!surfacesReady)missing.push('СКАНИРОВАННЫЕ PBR-ТЕКСТУРЫ');
+  const missing=[];if(!carsReady)missing.push('АВТОМОБИЛИ GLTF');if(!cityResults)missing.push('АРХИТЕКТУРА GLTF');if(!surfacesReady)missing.push('СКАНИРОВАННЫЕ PBR-ТЕКСТУРЫ');if(!environmentReady)missing.push('НОЧНОЙ HDRI');
   $('loading').querySelector('small').textContent='ОШИБКА РЕСУРСОВ: '+missing.join(' / ')+' — ПРОВЕРЬТЕ start.bat';
   console.error('Gameplay remains locked because imported assets are missing:',missing);
  }
@@ -779,4 +785,4 @@ function animate(){
 animate();
 window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);});
 window.NEON_DEBUG=()=>({mode:state.mode,speed:state.speed,x:state.x,z:state.z,heat:state.heat,pursuit:state.pursuit,drift:state.driftScore,blocks:cityBlocks.size,traffic:traffic.length,rivals:rivals.length,police:police.length,render:{width:renderer.domElement.width,height:renderer.domElement.height,pixelRatio:renderer.getPixelRatio(),maxAnisotropy:renderer.capabilities.getMaxAnisotropy(),webgl2:renderer.capabilities.isWebGL2,drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles}});
-console.info('NEON DISTRICT 0.33.0: imported CC0 city architecture, batched GLTF meshes, scanned PBR surfaces and 4K night HDRI.');
+console.info('NEON DISTRICT 0.34.0: imported CC0 city assets, batched GLTF meshes, scanned PBR surfaces and real 4K HDRI skybox/reflections.');
