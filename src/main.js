@@ -475,7 +475,7 @@ function updatePolice(dt){
   if(!active)return;
   const f=forward(state.yaw),r=right(state.yaw),target=player.position.clone().addScaledVector(f,-11-i*6).addScaledVector(r,i===0?-5:5);
   const dx=target.x-c.position.x,dz=target.z-c.position.z,dist=Math.hypot(dx,dz),desired=headingTo(dx,dz);
-  const previousYaw=c.userData.yaw??c.rotation.y;c.userData.yaw=smoothAngle(previousYaw,desired,1-Math.exp(-dt*2));c.rotation.y=c.userData.yaw;const wheelTurn=Math.atan2(Math.sin(c.userData.yaw-previousYaw),Math.cos(c.userData.yaw-previousYaw));steerVehicleWheels(c,clamp(wheelTurn*3.2,-.42,.42));
+  const previousYaw=c.userData.yaw??c.rotation.y;c.userData.yaw=smoothAngle(previousYaw,desired,1-Math.exp(-dt*2));c.rotation.y=c.userData.yaw;const wheelTurn=Math.atan2(Math.sin(c.userData.yaw-previousYaw),Math.cos(c.userData.yaw-previousYaw));steerVehicleWheels(c,clamp(wheelTurn*3.2,-.42,.42));animateVehicleBody(c,dt,clamp(wheelTurn*3.2,-.42,.42),0,1);
   c.userData.speed=damp(c.userData.speed,clamp(state.speed+42+state.heat*8,115,235),1.15,dt);c.position.addScaledVector(forward(c.userData.yaw),c.userData.speed/3.6*dt);spinVehicleWheels(c,dt);
   if(dist>190){setPoliceSpawn(c,i);c.userData.speed=Math.max(95,state.speed+15);}
   c.userData.hitCooldown=Math.max(0,(c.userData.hitCooldown||0)-dt);
