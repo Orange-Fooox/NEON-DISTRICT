@@ -563,7 +563,8 @@ function updatePuddles(){for(const p of puddles){if(Math.hypot(p.position.x-stat
 }
 createPuddles();
 const musicTrack=new Audio('./assets/audio/darkness_road_climax_remake_bpm180.mp3');
-musicTrack.preload='auto';musicTrack.loop=true;musicTrack.volume=.38;
+// Do not prefetch the soundtrack in the menu: updateAudio pauses menu audio, which otherwise aborts the HTTP download.
+musicTrack.preload='none';musicTrack.loop=true;musicTrack.volume=.38;
 musicTrack.addEventListener('error',()=>console.warn('Racing music is missing. Run start.bat to install the CC0 soundtrack.'));
 function startAudio(){
  if(!state.sound)return;
@@ -785,4 +786,4 @@ function animate(){
 animate();
 window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);});
 window.NEON_DEBUG=()=>({mode:state.mode,speed:state.speed,x:state.x,z:state.z,heat:state.heat,pursuit:state.pursuit,drift:state.driftScore,blocks:cityBlocks.size,traffic:traffic.length,rivals:rivals.length,police:police.length,render:{width:renderer.domElement.width,height:renderer.domElement.height,pixelRatio:renderer.getPixelRatio(),maxAnisotropy:renderer.capabilities.getMaxAnisotropy(),webgl2:renderer.capabilities.isWebGL2,drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles}});
-console.info('NEON DISTRICT 0.34.0: imported CC0 city assets, batched GLTF meshes, scanned PBR surfaces and real 4K HDRI skybox/reflections.');
+console.info('NEON DISTRICT 0.35.0: deferred soundtrack loading, imported CC0 city assets, scanned PBR surfaces and real 4K HDRI.');
