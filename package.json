@@ -1,9 +1,9 @@
 {
   "name": "neon-district",
-  "version": "0.24.0",
+  "version": "0.25.0",
   "private": true,
   "type": "module",
-  "description": "Native-resolution WebGL night racing prototype with lane-aware traffic AI, localized vehicle damage, enhanced PBR and animated suspension",
+  "description": "Native-resolution WebGL night racing prototype with lane-aware traffic AI, localized vehicle damage, enhanced PBR, animated suspension and instanced wet-surface ripples",
   "scripts": {
     "serve": "python -m http.server 8000",
     "check": "node --check src/main.js"
