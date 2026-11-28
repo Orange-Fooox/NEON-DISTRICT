@@ -504,11 +504,27 @@ function addSmoke(pos,velocity=V3()){
 }
 function updateSmoke(dt){for(let i=smoke.length-1;i>=0;i--){const p=smoke[i];p.userData.life-=dt;p.position.addScaledVector(p.userData.velocity,dt);p.scale.addScalar(dt*.85);p.material.opacity=Math.max(0,p.userData.life/p.userData.max*.3);if(p.userData.life<=0){scene.remove(p);p.geometry.dispose();p.material.dispose();smoke.splice(i,1);}}}
 const puddles=[];
+const puddleRippleStates=[];
+let puddleRippleMesh=null;
+const puddleRippleDummy=new THREE.Object3D(),puddleRippleTint=new THREE.Color();
 function createPuddles(){
  const material=new THREE.MeshPhysicalMaterial({color:0x557180,metalness:0,roughness:.075,transparent:true,opacity:.52,clearcoat:1,clearcoatRoughness:.035,envMapIntensity:1.6,depthWrite:false});
  for(let i=0;i<28;i++){const p=new THREE.Mesh(new THREE.CircleGeometry(1,24),material);p.rotation.x=-Math.PI/2;p.rotation.z=Math.random()*Math.PI;p.position.set((Math.random()-.5)*400,-.005,(Math.random()-.5)*400);p.scale.set(2+Math.random()*8,.4+Math.random()*2,1);scene.add(p);puddles.push(p);}
+ // Animated ripples share one instanced draw call instead of creating dozens of separate meshes.
+ puddleRippleMesh=new THREE.InstancedMesh(new THREE.RingGeometry(.78,.84,32),new THREE.MeshBasicMaterial({color:0x9edce8,transparent:true,opacity:.22,depthWrite:false,side:THREE.DoubleSide}),puddles.length*2);
+ puddleRippleMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);puddleRippleMesh.frustumCulled=false;
+ for(let i=0;i<puddles.length*2;i++)puddleRippleStates.push({puddle:i>>1,phase:Math.random(),rate:.12+Math.random()*.1});
+ scene.add(puddleRippleMesh);
 }
-function updatePuddles(){for(const p of puddles){if(Math.hypot(p.position.x-state.x,p.position.z-state.z)>260){p.position.set(state.x+(Math.random()-.5)*360,-.005,state.z+(Math.random()-.5)*360);p.rotation.z=Math.random()*Math.PI;p.scale.set(2+Math.random()*8,.4+Math.random()*2,1);}}}
+function updatePuddles(){for(const p of puddles){if(Math.hypot(p.position.x-state.x,p.position.z-state.z)>260){p.position.set(state.x+(Math.random()-.5)*360,-.005,state.z+(Math.random()-.5)*360);p.rotation.z=Math.random()*Math.PI;p.scale.set(2+Math.random()*8,.4+Math.random()*2,1);}}
+ if(!puddleRippleMesh)return;
+ for(let i=0;i<puddleRippleStates.length;i++){
+  const ripple=puddleRippleStates[i],p=puddles[ripple.puddle],age=(timer.elapsed*ripple.rate+ripple.phase)%1,fade=(1-age)*(1-age),radius=.55+age*2.15;
+  puddleRippleDummy.position.set(p.position.x,.003+(i%2)*.0005,p.position.z);puddleRippleDummy.rotation.set(-Math.PI/2,0,p.rotation.z);puddleRippleDummy.scale.set(radius,radius*.42,1);puddleRippleDummy.updateMatrix();
+  puddleRippleMesh.setMatrixAt(i,puddleRippleDummy.matrix);puddleRippleTint.setRGB(fade,fade,fade);puddleRippleMesh.setColorAt(i,puddleRippleTint);
+ }
+ puddleRippleMesh.instanceMatrix.needsUpdate=true;if(puddleRippleMesh.instanceColor)puddleRippleMesh.instanceColor.needsUpdate=true;
+}
 createPuddles();
 function startAudio(){
  if(!state.sound||window.audioContext)return;
@@ -608,4 +624,4 @@ function animate(){
 animate();
 window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);});
 window.NEON_DEBUG=()=>({mode:state.mode,speed:state.speed,x:state.x,z:state.z,heat:state.heat,pursuit:state.pursuit,drift:state.driftScore,blocks:cityBlocks.size,traffic:traffic.length,rivals:rivals.length,police:police.length,render:{width:renderer.domElement.width,height:renderer.domElement.height,pixelRatio:renderer.getPixelRatio(),maxAnisotropy:renderer.capabilities.getMaxAnisotropy(),webgl2:renderer.capabilities.isWebGL2,drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles}});
-console.info('NEON DISTRICT 0.24.0: lane-aware traffic braking, native-resolution WebGL, SMAA and detailed wet-night surfaces.');
+console.info('NEON DISTRICT 0.25.0: instanced animated puddle ripples, lane-aware traffic braking and native-resolution wet-night rendering.');
