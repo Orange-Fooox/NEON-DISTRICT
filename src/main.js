@@ -457,4 +457,4 @@ function animate(){
 animate();
 window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);});
 window.NEON_DEBUG=()=>({mode:state.mode,speed:state.speed,x:state.x,z:state.z,heat:state.heat,pursuit:state.pursuit,drift:state.driftScore,blocks:cityBlocks.size,traffic:traffic.length,rivals:rivals.length,police:police.length,render:{width:renderer.domElement.width,height:renderer.domElement.height,pixelRatio:renderer.getPixelRatio(),maxAnisotropy:renderer.capabilities.getMaxAnisotropy(),webgl2:renderer.capabilities.isWebGL2,drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles}});
-console.info('NEON DISTRICT 0.12.0: native-resolution WebGL, SMAA, high-anisotropy materials, detailed wet-night surfaces and street-life props.');
+console.info('NEON DISTRICT 0.13.0: native-resolution WebGL, SMAA, high-anisotropy materials, detailed wet-night surfaces and street-life props.');
