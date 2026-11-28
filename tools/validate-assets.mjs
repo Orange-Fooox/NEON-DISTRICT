@@ -19,7 +19,7 @@ assert.ok(installer.includes("$files.hdri.'4k'.hdr"), 'Poly Haven HDRI API path 
 assert.ok(!installer.includes('$files.modelFiles'), 'obsolete modelFiles API wrapper found');
 assert.ok(!installer.includes('$files.hdriFiles'), 'obsolete hdriFiles API wrapper found');
 assert.ok(installer.includes('-Required'), 'required architectural model gate missing');
-assert.ok(installer.includes('Scanned PBR texture set ' + '$AssetId'), 'scanned PBR maps must be mandatory');
+assert.ok(installer.includes('requiredAssetFailures.Add("Scanned PBR texture set "'), 'scanned PBR maps must be mandatory');
 assert.ok(launcher.includes('Required imported city architecture could not be installed.'), 'launcher must stop when architecture is missing');
 
 for (const assetPath of [
