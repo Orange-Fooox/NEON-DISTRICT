@@ -524,7 +524,7 @@ function updateHUD(){
 }
 function resetGame(){
  Object.assign(state,{mode:'countdown',speed:0,topSpeed:0,yaw:0,moveYaw:0,yawRate:0,x:0,z:0,nitro:100,driftScore:0,bestDrift:0,driftCombo:1,driftTime:0,driftBankTimer:0,heat:0,speedingTime:0,pursuit:false,chaseStarted:false,distance:0,countdown:3,toast:0,shake:0});
- timer.elapsed=0;setBrakeLights(player,false);for(const mark of skidMarksscene.remove(mark);skidMarks.length=0;player.position.set(0,0,0);player.rotation.set(0,0,0);player.userData.damage=0;damageRig.visible=false;dent.scale.set(1,1,1);crackedPane.visible=false;damageRig.children.slice(2).forEach(o=>o.visible=false);state.damageSmokeTimer=0;traffic.forEach(c=>randomRoadSpawn(c,90,340));rivals.forEach(c=>randomRoadSpawn(c,110,180));police.forEach(setPoliceSpawn);syncCity(true);syncRoadGrid(true);
+ timer.elapsed=0;setBrakeLights(player,false);for(const mark of skidMarks)scene.remove(mark);skidMarks.length=0;player.position.set(0,0,0);player.rotation.set(0,0,0);player.userData.damage=0;damageRig.visible=false;dent.scale.set(1,1,1);crackedPane.visible=false;damageRig.children.slice(2).forEach(o=>o.visible=false);state.damageSmokeTimer=0;traffic.forEach(c=>randomRoadSpawn(c,90,340));rivals.forEach(c=>randomRoadSpawn(c,110,180));police.forEach(setPoliceSpawn);syncCity(true);syncRoadGrid(true);
  $('start-screen').classList.add('hidden');$('finish-screen').classList.add('hidden');$('hud').classList.add('active');$('bottom-hud').classList.add('active');$('mini-map-wrap').classList.add('active');
  $('center-message').textContent='3';$('objective-title').textContent='ГОРОД ТВОЙ';$('objective-subtitle').textContent='Исследуй улицы. Уходи от копов. Найди соперников.';startAudio();
 }
