@@ -58,10 +58,18 @@ pause
 exit /b 1
 
 :GET_PORT
-echo [INFO] Installing scanned PBR textures and CC0 racing music (first launch)...
+echo [INFO] Installing scanned PBR textures, imported CC0 city models and racing music (first launch)...
 if exist "tools\install-assets.ps1" (
     powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0tools\install-assets.ps1"
-    if errorlevel 1 echo [WARN] Some optional assets could not be downloaded. The game will still launch.
+    if errorlevel 1 (
+        echo.
+        echo [ERROR] Required imported city architecture could not be installed.
+        echo The game will not replace missing GLTF buildings with procedural graphics.
+        echo Check the errors above, fix the connection and run start.bat again.
+        echo.
+        pause
+        exit /b 1
+    )
 ) else (
     echo [WARN] Asset installer is missing. The game will use fallback surfaces and no music.
 )
