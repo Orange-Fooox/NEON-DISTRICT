@@ -360,17 +360,17 @@ function prepareDamageableBody(vehicle,model){
 function deformPlayerBody(){
  const panels=player.userData.damagePanels||[],impacts=player.userData.damageImpacts||[];if(!panels.length)return;
  player.updateMatrixWorld(true);
+ const prepared=impacts.map(hit=>{const inward=new THREE.Vector3(-hit.point.x,.7-hit.point.y,-hit.point.z);if(inward.lengthSq()<.0001)inward.set(0,0,1);return {point:hit.point,inward:inward.normalize(),severity:hit.severity};});
  for(const panel of panels){
   const {mesh,base}=panel,pos=mesh.geometry.getAttribute('position'),toRoot=player.matrixWorld.clone().invert().multiply(mesh.matrixWorld),fromRoot=toRoot.clone().invert();
   const local=new THREE.Vector3(),p=new THREE.Vector3(),updated=new THREE.Vector3(),offset=new THREE.Vector3();
   for(let i=0;i<pos.count;i++){
    const k=i*3;local.set(base[k],base[k+1],base[k+2]);p.copy(local).applyMatrix4(toRoot);offset.set(0,0,0);
-   for(const hit of impacts){
-    const impact=hit.point,dx=(p.x-impact.x)/1.22,dy=(p.y-impact.y)/.88,dz=(p.z-impact.z)/1.28,d2=dx*dx+dy*dy+dz*dz;
+   for(const hit of prepared){
+    const dx=(p.x-hit.point.x)/1.22,dy=(p.y-hit.point.y)/.88,dz=(p.z-hit.point.z)/1.28,d2=dx*dx+dy*dy+dz*dz;
     if(d2>=1.65)continue;
-    const inward=new THREE.Vector3(-impact.x,.7-impact.y,-impact.z);if(inward.lengthSq()<.0001)continue;inward.normalize();
-    if(d2<1){const falloff=(1-d2)*(1-d2),depth=Math.min(.32,hit.severity*.24);offset.addScaledVector(inward,depth*falloff);}
-    else{const ridge=(d2-1)/.65,falloff=Math.sin(ridge*Math.PI)*.035*hit.severity;offset.addScaledVector(inward,-falloff);}
+    if(d2<1){const falloff=(1-d2)*(1-d2),depth=Math.min(.32,hit.severity*.24);offset.addScaledVector(hit.inward,depth*falloff);}
+    else{const ridge=(d2-1)/.65,falloff=Math.sin(ridge*Math.PI)*.035*hit.severity;offset.addScaledVector(hit.inward,-falloff);}
    }
    p.add(offset);updated.copy(p).applyMatrix4(fromRoot);pos.setXYZ(i,updated.x,updated.y,updated.z);
   }
