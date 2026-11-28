@@ -17,7 +17,10 @@ jobs:
         with:
           node-version: 22
       - name: Check JavaScript syntax
-        run: node --check src/main.js
+        run: npm run check
+      - name: Verify project version consistency
+        run: |
+          node --input-type=module -e "import fs from 'node:fs'; const p=JSON.parse(fs.readFileSync('package.json','utf8')); const s=fs.readFileSync('src/main.js','utf8'); const r=fs.readFileSync('README.md','utf8'); if(!s.includes('NEON DISTRICT '+p.version+'.0:') && !s.includes('NEON DISTRICT '+p.version+':')) process.exit(1); if(!r.includes('Текущая версия: '+p.version)) process.exit(1); console.log('Version '+p.version+' is consistent')"
       - name: Verify runtime assets
         run: |
           test -s assets/player-car.glb
