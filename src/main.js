@@ -303,6 +303,8 @@ function updatePlayer(dt){
   if(building.userData.breakable&&!building.userData.broken&&state.speed>32){const p=building.getWorldPosition(V3()),dx=state.x-p.x,dz=state.z-p.z;if(Math.hypot(dx,dz)<2.9){building.userData.broken=true;block.remove(building);spawnDebris(p,building.userData.propType==='signal'?0xff3737:building.userData.propType==='glass'?0x9bdde8:0xffc36b);state.speed*=.82;state.heat=Math.min(5,state.heat+.18);showToast('ОБЪЕКТ РАЗРУШЕН // '+(building.userData.propType||'ФОНАРЬ').toUpperCase());}}
  }
  if(state.speed>35)traffic.forEach(c=>{const dist=c.position.distanceTo(player.position);if(dist<3.7&&c.userData.kind!=='rival'&&(c.userData.hitCooldown||0)<=0){state.speed*=.72;c.position.addScaledVector(forward(c.rotation.y),18);c.userData.hitCooldown=1.6;applyCarDamage(.65);spawnDebris(player.position.clone().add(forward(state.yaw).multiplyScalar(-1.6)),0xb8c4cc);showToast('СТОЛКНОВЕНИЕ // ТРАФИК');}});
+ // Rival cars are independent of civilian traffic, so resolve their impacts separately.
+ if(state.speed>42)rivals.forEach((c,i)=>{const dist=c.position.distanceTo(player.position);c.userData.playerHitCooldown=Math.max(0,(c.userData.playerHitCooldown||0)-dt);if(dist<4.4&&c.userData.playerHitCooldown<=0){state.speed*=.76;c.userData.speed=Math.max(55,(c.userData.speed||110)*.82);c.position.addScaledVector(forward(c.rotation.y),9);c.userData.playerHitCooldown=1.8;applyCarDamage(.8);state.heat=Math.min(5,state.heat+.22);spawnDebris(player.position.clone().add(forward(state.yaw).multiplyScalar(-1.8)),0xffb64a);showToast('УДАР С СОПЕРНИКОМ // '+(i+1));}});
  syncCity();syncRoadGrid();
 }
 function updateMinimap(){
@@ -322,7 +324,7 @@ function updateHUD(){
 }
 function resetGame(){
  Object.assign(state,{mode:'countdown',speed:0,topSpeed:0,yaw:0,moveYaw:0,yawRate:0,x:0,z:0,nitro:100,driftScore:0,bestDrift:0,driftCombo:1,driftTime:0,driftBankTimer:0,heat:0,speedingTime:0,pursuit:false,chaseStarted:false,distance:0,countdown:3,toast:0,shake:0});
- timer.elapsed=0;player.position.set(0,0,0);player.rotation.set(0,0,0);player.userData.damage=0;damageRig.visible=false;dent.scale.set(1,1,1);crackedPane.visible=false;damageRig.children.slice(2).forEach(o=>o.visible=false);state.damageSmokeTimer=0;traffic.forEach(c=>randomRoadSpawn(c,90,340));rivals.forEach(c=>randomRoadSpawn(c,110,180));police.forEach(setPoliceSpawn);syncCity(true);syncRoadGrid(true);
+ timer.elapsed=0;for(const mark of skidMarks)scene.remove(mark);skidMarks.length=0;player.position.set(0,0,0);player.rotation.set(0,0,0);player.userData.damage=0;damageRig.visible=false;dent.scale.set(1,1,1);crackedPane.visible=false;damageRig.children.slice(2).forEach(o=>o.visible=false);state.damageSmokeTimer=0;traffic.forEach(c=>randomRoadSpawn(c,90,340));rivals.forEach(c=>randomRoadSpawn(c,110,180));police.forEach(setPoliceSpawn);syncCity(true);syncRoadGrid(true);
  $('start-screen').classList.add('hidden');$('finish-screen').classList.add('hidden');$('hud').classList.add('active');$('bottom-hud').classList.add('active');$('mini-map-wrap').classList.add('active');
  $('center-message').textContent='3';$('objective-title').textContent='ГОРОД ТВОЙ';$('objective-subtitle').textContent='Исследуй улицы. Уходи от копов. Найди соперников.';startAudio();
 }
@@ -350,4 +352,4 @@ function animate(){
 animate();
 window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio||1,innerWidth<900?1.15:1.65));composer.setSize(innerWidth,innerHeight);});
 window.NEON_DEBUG=()=>({mode:state.mode,speed:state.speed,x:state.x,z:state.z,heat:state.heat,pursuit:state.pursuit,drift:state.driftScore,blocks:cityBlocks.size,traffic:traffic.length,rivals:rivals.length,police:police.length});
-console.info('NEON DISTRICT 0.7.0: persistent tire skid marks during handbrake drifts and high-speed slides, plus PBR wet asphalt, HDR reflections, facade detail, destruction and police pursuit.');
+console.info('NEON DISTRICT 0.9.0: rival collision response, reset-safe skid marks, wet-weather city streaming, PBR surfaces and police pursuit.');
