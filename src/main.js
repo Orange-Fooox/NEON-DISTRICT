@@ -437,6 +437,7 @@ function updateTrafficHeadlights(){
  });
 }
 function spinVehicleWheels(car,dt){const rate=(car.userData.speed||0)/3.6*dt*.22;for(const wheel of car.userData.wheels||[])wheel.rotation.x+=rate;}
+function animateVehicleBody(car,dt,steer=0,brake=0,throttle=0){const pitchTarget=brake>0?-.042:throttle>0?.018:0;car.userData.bodyPitch=damp(car.userData.bodyPitch||0,pitchTarget,7,dt);car.userData.bodyRoll=damp(car.userData.bodyRoll||0,-steer*.16,5.5,dt);car.rotation.x=car.userData.bodyPitch;car.rotation.z=car.userData.bodyRoll;const speed=car===player?state.speed:(car.userData.speed||0);car.position.y=.012+Math.sin(timer.elapsed*4+car.position.x*.02)*Math.min(.012,speed/1200);}
 function steerVehicleWheels(car,angle=0){for(const wheel of car.userData.wheels||[])if(wheel.userData.steerable)wheel.rotation.y=wheel.userData.steerBaseY+angle;}
 function updateRoadTraffic(car,dt){
  const d=car.userData.dir||forward(car.rotation.y);car.position.addScaledVector(d,car.userData.speed/3.6*dt);spinVehicleWheels(car,dt);
@@ -446,7 +447,7 @@ function updateRoadTraffic(car,dt){
   const turn=Math.random()<.5?Math.PI/2:-Math.PI/2,yaw=car.rotation.y+turn;car.userData.yaw=yaw;car.rotation.y=yaw;car.userData.dir=forward(yaw);const lane=(Math.random()<.5?-1:1)*5;
   if(Math.abs(car.userData.dir.x)>.5)car.position.z=nearest+lane;else car.position.x=nearest+lane;car.userData.turnCooldown=4+Math.random()*3;car.userData.steerAngle=Math.sign(turn)*.42;car.userData.steerReturn=.3;
  }
- steerVehicleWheels(car,car.userData.steerAngle||0);
+ steerVehicleWheels(car,car.userData.steerAngle||0);animateVehicleBody(car,dt,car.userData.steerAngle||0,0,1);
  car.userData.turnCooldown=Math.max(0,(car.userData.turnCooldown||0)-dt);
  car.userData.hitCooldown=Math.max(0,(car.userData.hitCooldown||0)-dt);
  if(Math.hypot(car.position.x-state.x,car.position.z-state.z)>460)randomRoadSpawn(car,180,350);
@@ -456,7 +457,7 @@ function updateRivals(dt){
  rivals.forEach((c,i)=>{
   const phase=timer.elapsed*.26+i*1.6,offset=(i-2)*7+Math.sin(phase)*5,lead=20+(i%3)*14+Math.cos(phase*.8)*5;
   const target=player.position.clone().addScaledVector(f,lead).addScaledVector(r,offset),dx=target.x-c.position.x,dz=target.z-c.position.z,desired=headingTo(dx,dz);
-  const previousYaw=c.userData.yaw??c.rotation.y;c.userData.yaw=smoothAngle(previousYaw,desired,1-Math.exp(-dt*1.8));c.rotation.y=c.userData.yaw;const wheelTurn=Math.atan2(Math.sin(c.userData.yaw-previousYaw),Math.cos(c.userData.yaw-previousYaw));steerVehicleWheels(c,clamp(wheelTurn*3.2,-.42,.42));
+  const previousYaw=c.userData.yaw??c.rotation.y;c.userData.yaw=smoothAngle(previousYaw,desired,1-Math.exp(-dt*1.8));c.rotation.y=c.userData.yaw;const wheelTurn=Math.atan2(Math.sin(c.userData.yaw-previousYaw),Math.cos(c.userData.yaw-previousYaw));steerVehicleWheels(c,clamp(wheelTurn*3.2,-.42,.42));animateVehicleBody(c,dt,clamp(wheelTurn*3.2,-.42,.42),0,1);
   c.userData.speed=damp(c.userData.speed,128+(i%3)*12+(state.heat>1?12:0),1.4,dt);c.position.addScaledVector(forward(c.userData.yaw),c.userData.speed/3.6*dt);spinVehicleWheels(c,dt);
   if(Math.hypot(dx,dz)>280)randomRoadSpawn(c,60,130);
   c.children.forEach(ch=>{if(ch.isSprite)ch.position.y=3.7+Math.sin(timer.elapsed*3+i)*.1;});
@@ -533,7 +534,7 @@ function updatePlayer(dt){
  const onRoad=isOnRoad(state.x,state.z),max=onRoad?245:120;state.speed=clamp(state.speed,0,max+(boost?24:0));if(!onRoad)state.speed=Math.max(0,state.speed-9*dt);state.topSpeed=Math.max(state.topSpeed,state.speed);
  const speedFactor=.27+state.speed/240,turnGain=hand?2.2:1.2;state.yawRate=damp(state.yawRate,steer*turnGain*speedFactor,hand?3.7:2.2,dt);state.yaw+=state.yawRate*dt;state.moveYaw=smoothAngle(state.moveYaw,state.yaw,1-Math.exp(-dt*(hand?1.05:5.2)));
  const dir=forward(state.moveYaw),step=state.speed/3.6*dt;state.x+=dir.x*step;state.z+=dir.z*step;state.distance+=step;
- player.position.set(state.x,0,state.z);player.rotation.set(0,state.yaw,-steer*.045*(state.speed/140));steerVehicleWheels(player,steer*.38);
+ player.position.set(state.x,0,state.z);player.rotation.y=state.yaw;animateVehicleBody(player,dt,steer*.38,brake,throttle);steerVehicleWheels(player,steer*.38);
  (player.userData.wheels||[]).forEach(w=>w.rotation.x+=state.speed*dt*.09);
  driftUpdate(dt,steer,hand);state.skidTimer=(state.skidTimer||0)-dt;if(hand&&state.speed>42&&Math.abs(steer)>.18){state.skidTimer=Math.min(state.skidTimer,0);if(state.skidTimer<=0){addSkidMarks();state.skidTimer=.055;}state.heat=Math.min(5,state.heat+dt*.025);}else if(Math.abs(state.yawRate)>.65&&state.speed>95){state.skidTimer=Math.min(state.skidTimer,0);if(state.skidTimer<=0){addSkidMarks();state.skidTimer=.11;}}updateHeat(dt);
  for(const block of cityBlocks.values())for(const building of block.children){const hit=building.userData.collision;if(hit){const dx=state.x-(block.position.x+building.position.x),dz=state.z-(block.position.z+building.position.z),px=hit.width/2+1.3-Math.abs(dx),pz=hit.depth/2+2.7-Math.abs(dz);if(px>0&&pz>0){if(px<pz)state.x+=(dx>=0?1:-1)*px;else state.z+=(dz>=0?1:-1)*pz;state.speed*=.28;showToast('УДАР // ЗДАНИЕ');player.position.set(state.x,0,state.z);}}
@@ -596,4 +597,4 @@ function animate(){
 animate();
 window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);});
 window.NEON_DEBUG=()=>({mode:state.mode,speed:state.speed,x:state.x,z:state.z,heat:state.heat,pursuit:state.pursuit,drift:state.driftScore,blocks:cityBlocks.size,traffic:traffic.length,rivals:rivals.length,police:police.length,render:{width:renderer.domElement.width,height:renderer.domElement.height,pixelRatio:renderer.getPixelRatio(),maxAnisotropy:renderer.capabilities.getMaxAnisotropy(),webgl2:renderer.capabilities.isWebGL2,drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles}});
-console.info('NEON DISTRICT 0.22.1: native-resolution WebGL, SMAA, high-anisotropy materials, detailed wet-night surfaces and street-life props.');
+console.info('NEON DISTRICT 0.23.0: native-resolution WebGL, SMAA, high-anisotropy materials, detailed wet-night surfaces and street-life props.');
