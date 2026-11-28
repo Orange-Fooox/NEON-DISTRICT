@@ -34,3 +34,12 @@ Three.js подключается с jsDelivr во время запуска.
 | assets/hdr/modern_buildings_night_4k.hdr | Modern Buildings Night, 4K HDRI ночного Берлина | [Poly Haven — Modern Buildings Night](https://polyhaven.com/a/modern_buildings_night), автор Greg Zaal, CC0 1.0 |
 
 Загрузки разрешаются через официальный [Poly Haven API](https://polyhaven.com/our-api) с уникальным User-Agent. В меню отображается отметка Powered by Poly Haven согласно условиям API.
+
+
+## Дополнительные городские GLTF-ассеты 0.32.0
+
+| Файл | Модель | Источник / лицензия |
+|---|---|---|
+| assets/city/factory/scene.gltf | Modular Factory Facade, 175k triangles | [Poly Haven](https://polyhaven.com/a/modular_factory_facade), James Ray Cock, CC0 1.0 |
+| assets/city/street-lamp/scene.gltf | Street Lamp 01, 31k triangles, 3.9m high | [Poly Haven](https://polyhaven.com/a/street_lamp_01), Josh Dean, CC0 1.0 |
+| assets/city/hydrant/scene.gltf | Fire Hydrant, 86k triangles, weathered paint and metal | [Poly Haven](https://polyhaven.com/a/fire_hydrant), Gonçalo Felício, CC0 1.0 |

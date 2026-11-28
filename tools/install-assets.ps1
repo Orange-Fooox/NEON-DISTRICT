@@ -60,7 +60,7 @@ Install-AmbientCgMaterial -AssetId 'Concrete049' -OutputPrefix 'concrete'
 function Install-PolyHavenModel {
     param([string]$AssetId, [string]$TargetDirectory)
     try {
-        $headers = @{ 'User-Agent' = 'NEON-DISTRICT/0.31.0 (asset installer; https://github.com/Orange-Fooox/NEON-DISTRICT)' }
+        $headers = @{ 'User-Agent' = 'NEON-DISTRICT/0.32.0 (asset installer; https://github.com/Orange-Fooox/NEON-DISTRICT)' }
         Write-Host "[API] Resolving Poly Haven model $AssetId (CC0)..."
         $files = Invoke-RestMethod -Uri "https://api.polyhaven.com/files/$AssetId" -Headers $headers
         $model = $files.modelFiles.gltf.'2k'.gltf
@@ -98,7 +98,7 @@ function Install-PolyHavenNightHdri {
     param([string]$AssetId, [string]$TargetFile)
     if (Test-Path $TargetFile) { Write-Host '[OK] 4K night HDRI already installed.'; return }
     try {
-        $headers = @{ 'User-Agent' = 'NEON-DISTRICT/0.31.0 (asset installer; https://github.com/Orange-Fooox/NEON-DISTRICT)' }
+        $headers = @{ 'User-Agent' = 'NEON-DISTRICT/0.32.0 (asset installer; https://github.com/Orange-Fooox/NEON-DISTRICT)' }
         Write-Host "[API] Resolving Poly Haven night HDRI $AssetId (CC0)..."
         $files = Invoke-RestMethod -Uri "https://api.polyhaven.com/files/$AssetId" -Headers $headers
         $hdri = $files.hdriFiles.hdri.'4k'.hdr
@@ -116,6 +116,9 @@ function Install-PolyHavenNightHdri {
 }
 
 Install-PolyHavenModel -AssetId 'modular_urban_apartments_facade' -TargetDirectory (Join-Path $projectRoot 'assets\city\facade')
+Install-PolyHavenModel -AssetId 'modular_factory_facade' -TargetDirectory (Join-Path $projectRoot 'assets\city\factory')
+Install-PolyHavenModel -AssetId 'street_lamp_01' -TargetDirectory (Join-Path $projectRoot 'assets\city\street-lamp')
+Install-PolyHavenModel -AssetId 'fire_hydrant' -TargetDirectory (Join-Path $projectRoot 'assets\city\hydrant')
 Install-PolyHavenNightHdri -AssetId 'modern_buildings_night' -TargetFile (Join-Path $projectRoot 'assets\hdr\modern_buildings_night_4k.hdr')
 
 $musicFile = Join-Path $audio 'darkness_road_climax_remake_bpm180.mp3'

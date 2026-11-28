@@ -81,45 +81,76 @@ new RGBELoader().load('./assets/hdr/modern_buildings_night_4k.hdr',applyNightEnv
 });
 const sky=new THREE.Mesh(new THREE.SphereGeometry(900,48,32),new THREE.MeshBasicMaterial({color:0x070b12,side:THREE.BackSide}));sky.position.y=80;scene.add(sky);
 
-const cityAssets={facade:null,facadeSize:null};
+const cityAssets={facade:null,facadeSize:null,factory:null,factorySize:null,streetLamp:null,streetLampSize:null,hydrant:null,hydrantSize:null};
+function normalizeCityAsset(gltf){
+ const source=gltf.scene.clone(true);source.updateMatrixWorld(true);
+ const bounds=new THREE.Box3().setFromObject(source),size=bounds.getSize(V3()),center=bounds.getCenter(V3());
+ const normalized=new THREE.Group();
+ source.position.x-=center.x;source.position.y-=bounds.min.y;source.position.z-=center.z;
+ source.traverse(object=>{
+  if(!object.isMesh)return;
+  object.castShadow=true;object.receiveShadow=true;object.frustumCulled=true;
+  const materials=Array.isArray(object.material)?object.material:[object.material];
+  for(const material of materials)if(material&&(material.isMeshStandardMaterial||material.isMeshPhysicalMaterial)){
+   material.envMapIntensity=Math.max(material.envMapIntensity||0,.95);
+   if(material.map)material.map.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),16);
+  }
+ });
+ normalized.add(source);return {model:normalized,size};
+}
+function loadCityAsset(key,path){
+ return loader.loadAsync(path).then(gltf=>{
+  const asset=normalizeCityAsset(gltf);cityAssets[key]=asset.model;cityAssets[key+'Size']=asset.size;
+  console.info('Loaded imported city asset:',key,asset.size.toArray().map(v=>v.toFixed(2)).join(' × '),'metres');
+  return true;
+ }).catch(error=>{console.error('Imported city asset unavailable:',key,error);return false;});
+}
 function makeBuilding(seed,x,z,width,depth,height,colorIndex){
  const group=new THREE.Group();group.position.set(x,0,z);
- group.userData.cityAssetType='modular-facade';group.userData.cityAssetSeed=seed;
+ const kind=seed%4===0?'factory':'facade';
+ group.userData.cityAssetType=kind;group.userData.cityAssetSeed=seed;
  group.userData.targetWidth=width;group.userData.targetDepth=depth;group.userData.targetHeight=height;
  const turn=Math.floor(seeded(seed+41,seed+7)*4);group.rotation.y=turn*Math.PI*.5;
  group.userData.collision=turn%2?{width:depth,depth:width}:{width,depth};
  hydrateCityBuilding(group);return group;
 }
 function hydrateCityBuilding(building){
- if(!cityAssets.facade||building.userData.assetHydrated)return;
- const size=cityAssets.facadeSize,scale=clamp(building.userData.targetWidth/size.x,.62,1.02);
- const unitHeight=size.y*scale,levels=clamp(Math.ceil(building.userData.targetHeight/unitHeight),1,4);
+ const kind=building.userData.cityAssetType,modelSource=cityAssets[kind],size=cityAssets[kind+'Size'];
+ if(!modelSource||!size||building.userData.assetHydrated)return;
+ const scale=clamp(building.userData.targetWidth/size.x,.72,1.02);
+ const unitHeight=size.y*scale;
+ const levels=kind==='factory'?1:clamp(Math.ceil(building.userData.targetHeight/unitHeight),1,2);
  const actualWidth=size.x*scale,actualDepth=size.z*scale;
  for(let level=0;level<levels;level++){
-  const model=cityAssets.facade.clone(true);model.scale.setScalar(scale);model.position.y=level*unitHeight;
-  model.traverse(object=>{
-   if(!object.isMesh)return;object.castShadow=true;object.receiveShadow=true;object.frustumCulled=true;
-   const materials=Array.isArray(object.material)?object.material:[object.material];
-   for(const material of materials)if(material&&(material.isMeshStandardMaterial||material.isMeshPhysicalMaterial)){
-    material.envMapIntensity=Math.max(material.envMapIntensity||0,.9);
-    if(material.map)material.map.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),16);
-   }
-  });
-  building.add(model);
+  const model=modelSource.clone(true);model.scale.setScalar(scale);model.position.y=level*unitHeight;building.add(model);
  }
  const rotated=building.rotation.y===Math.PI/2||building.rotation.y===Math.PI*1.5;
  building.userData.collision=rotated?{width:actualDepth,depth:actualWidth}:{width:actualWidth,depth:actualDepth};
  building.userData.assetHydrated=true;
 }
+function addImportedCityProp(parent,key,x,z,scale=1){
+ const modelSource=cityAssets[key];if(!modelSource)return null;
+ const model=modelSource.clone(true);model.scale.setScalar(scale);model.position.set(x,0,z);
+ model.userData.cityAssetProp=key;parent.add(model);return model;
+}
+function hydrateCityProps(block){
+ if(block.userData.cityPropsHydrated)return;
+ if(!cityAssets.streetLamp||!cityAssets.hydrant)return;
+ addImportedCityProp(block,'streetLamp',-42,-42,1.55);
+ const seed=Math.abs(block.position.x*37+block.position.z*19);
+ if(Math.round(seed)%4===0)addImportedCityProp(block,'hydrant',40,40,1);
+ block.userData.cityPropsHydrated=true;
+}
 function loadCityArchitecture(){
- return loader.loadAsync('./assets/city/facade/scene.gltf').then(gltf=>{
-  const source=gltf.scene.clone(true);source.updateMatrixWorld(true);
-  const bounds=new THREE.Box3().setFromObject(source),size=bounds.getSize(V3()),center=bounds.getCenter(V3());
-  const normalized=new THREE.Group();source.position.x-=center.x;source.position.y-=bounds.min.y;source.position.z-=center.z;normalized.add(source);
-  cityAssets.facade=normalized;cityAssets.facadeSize=size;
-  for(const block of cityBlocks.values())for(const child of block.children)if(child.userData.cityAssetType)hydrateCityBuilding(child);
-  console.info('Loaded Poly Haven modular urban facade:',size.toArray().map(v=>v.toFixed(2)).join(' × '),'metres');return true;
- }).catch(error=>{console.error('Imported city facade unavailable. Run start.bat with internet to install the CC0 asset.',error);return false;});
+ return Promise.all([
+  loadCityAsset('facade','./assets/city/facade/scene.gltf'),
+  loadCityAsset('factory','./assets/city/factory/scene.gltf'),
+  loadCityAsset('streetLamp','./assets/city/street-lamp/scene.gltf'),
+  loadCityAsset('hydrant','./assets/city/hydrant/scene.gltf')
+ ]).then(results=>{
+  for(const block of cityBlocks.values()){for(const child of block.children)if(child.userData.cityAssetType)hydrateCityBuilding(child);hydrateCityProps(block);}
+  return results.every(Boolean);
+ });
 }
 function buildBlock(ix,iz){
  const root=new THREE.Group(),seed=Math.abs(ix*104729+iz*130363),rand=n=>seeded(seed,n);
@@ -127,7 +158,8 @@ function buildBlock(ix,iz){
  const width=39+rand(21)*12,depth=8+rand(22)*3,height=18+rand(8)*64;
  const xx=(rand(12)-.5)*40,zz=(rand(16)-.5)*38;
  root.add(makeBuilding(seed,xx,zz,width,depth,height,0));
- root.position.set((ix+.5)*BLOCK,0,(iz+.5)*BLOCK);root.userData.key=ix+','+iz;return root;
+ root.position.set((ix+.5)*BLOCK,0,(iz+.5)*BLOCK);root.userData.key=ix+','+iz;
+ hydrateCityProps(root);return root;
 }
 const cityAssetPromise=loadCityArchitecture();
 function syncCity(force=false){
@@ -333,11 +365,11 @@ for(const side of [-1,1]){const points=[new THREE.Vector3(0,1.12,-.92),new THREE
 const carLoads=Promise.all([loadModel('sport','./assets/player-car.glb'),loadModel('police','./assets/police-car.glb'),loadModel('sedan','./assets/silver-sedan.glb'),loadModel('suv','./assets/black-suv.glb')]).then(()=>{
  attachModel(player,'sport',4.9);traffic.forEach((c,i)=>attachModel(c,i%3===0?'suv':'sedan',4.8));rivals.forEach(c=>attachModel(c,'sport',4.9));police.forEach(c=>attachModel(c,'police',4.9));
 });
-Promise.all([carLoads,cityAssetPromise,surfaceAssetsReady]).then(([,cityReady])=>{
- if(cityReady)$('loading').classList.add('done');
- else $('loading').querySelector('small').textContent='ГОРОДСКАЯ МОДЕЛЬ НЕ ЗАГРУЖЕНА — ПРОВЕРЬТЕ ЗАГРУЗЧИК';
+Promise.all([carLoads,cityAssetPromise,surfaceAssetsReady]).then(([,cityResults])=>{
+ if(cityResults)$('loading').classList.add('done');
+ else $('loading').querySelector('small').textContent='НЕ ВСЕ ГОРОДСКИЕ GLTF ЗАГРУЖЕНЫ — ПРОВЕРЬТЕ start.bat';
 });
-setTimeout(()=>$('loading').classList.add('done'),30000);
+setTimeout(()=>{$('loading').classList.add('done');},45000);
 function labelSprite(text,color='#5cebf4'){
  const c=document.createElement('canvas');c.width=512;c.height=112;const x=c.getContext('2d');x.fillStyle='rgba(3,8,15,.76)';x.fillRect(0,12,512,88);x.strokeStyle=color;x.lineWidth=4;x.strokeRect(3,14,506,84);x.fillStyle=color;x.font='bold 54px Arial';x.textAlign='center';x.textBaseline='middle';x.fillText(text,256,58);
  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:texFromCanvas(c),transparent:true,depthWrite:false}));s.scale.set(2.7,.62,1);s.position.y=2.8;return s;
@@ -709,4 +741,4 @@ function animate(){
 animate();
 window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);});
 window.NEON_DEBUG=()=>({mode:state.mode,speed:state.speed,x:state.x,z:state.z,heat:state.heat,pursuit:state.pursuit,drift:state.driftScore,blocks:cityBlocks.size,traffic:traffic.length,rivals:rivals.length,police:police.length,render:{width:renderer.domElement.width,height:renderer.domElement.height,pixelRatio:renderer.getPixelRatio(),maxAnisotropy:renderer.capabilities.getMaxAnisotropy(),webgl2:renderer.capabilities.isWebGL2,drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles}});
-console.info('NEON DISTRICT 0.31.0: imported Poly Haven city facade GLTF, 4K night HDRI and scanned PBR world surfaces.');
+console.info('NEON DISTRICT 0.32.0: imported residential and industrial GLTF architecture, CC0 street props, 4K night HDRI and scanned PBR world surfaces.');
