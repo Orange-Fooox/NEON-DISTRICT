@@ -13,3 +13,14 @@
 HDRI Hansaplatz сделан Greg Zaal и распространяется по CC0. Модели Mint — CC0 1.0 Universal. Визуальные вывески, процедурные фасады, разметка и часть геометрии генерируются кодом проекта.
 
 Three.js подключается с jsDelivr во время запуска.
+
+
+## Дополнительные материалы 0.29.0
+
+| Файл | Материал | Источник и условия |
+|---|---|---|
+| assets/textures/asphalt-* | Asphalt 033, 2K PBR, surface photogrammetry | [ambientCG — Asphalt 033](https://ambientcg.com/view?id=Asphalt033), CC0 1.0 |
+| assets/textures/concrete-* | Concrete 049, 2K PBR, surface photogrammetry | [ambientCG — Concrete 049](https://ambientcg.com/view?id=Concrete049), CC0 1.0 |
+| assets/audio/darkness_road_climax_remake_bpm180.mp3 | Darkness Road Climax Remake, 180 BPM, loopable racing techno | [MintoDog — OpenGameArt](https://opengameart.org/content/darkness-roadremeke), CC0 |
+
+Сканированные PBR-карты и MP3 автоматически устанавливаются скриптом tools/install-assets.ps1 при запуске start.bat. Сами файлы не хранятся в Git-репозитории; они скачиваются с исходных страниц авторов и ambientCG.

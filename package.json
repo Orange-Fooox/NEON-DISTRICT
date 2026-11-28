@@ -1,9 +1,9 @@
 {
   "name": "neon-district",
-  "version": "0.28.0",
+  "version": "0.29.0",
   "private": true,
   "type": "module",
-  "description": "Native-resolution WebGL night racing prototype with lane-aware traffic AI, localized vehicle damage, enhanced PBR, animated suspension and player brake rotor hardware, automotive material refinement, irregular reflective puddles and instanced rain ripples",
+  "description": "Three.js night racing game with scanned 2K PBR surfaces, reverse gear, CC0 racing soundtrack, procedural open city and vehicle damage.",
   "scripts": {
     "serve": "python -m http.server 8000",
     "check": "node --check src/main.js"

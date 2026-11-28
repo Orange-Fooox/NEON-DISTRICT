@@ -58,6 +58,14 @@ pause
 exit /b 1
 
 :GET_PORT
+echo [INFO] Installing scanned PBR textures and CC0 racing music (first launch)...
+if exist "tools\install-assets.ps1" (
+    powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0tools\install-assets.ps1"
+    if errorlevel 1 echo [WARN] Some optional assets could not be downloaded. The game will still launch.
+) else (
+    echo [WARN] Asset installer is missing. The game will use fallback surfaces and no music.
+)
+echo.
 echo [INFO] Selecting an available local port...
 for /f %%P in ('powershell -NoProfile -Command "$l=[Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback,0);$l.Start();$p=$l.LocalEndpoint.Port;$l.Stop();$p"') do set "PORT=%%P"
 
