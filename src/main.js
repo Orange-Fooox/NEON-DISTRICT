@@ -770,7 +770,7 @@ function updateCamera(dt){
  const desired=player.position.clone().add(offset.applyAxisAngle(V3(0,1,0),state.yaw));
  if(state.shake>0){desired.x+=(Math.random()-.5)*state.shake;desired.y+=(Math.random()-.5)*state.shake;state.shake=Math.max(0,state.shake-dt*1.9);}
  camera.position.lerp(desired,1-Math.exp(-dt*(state.cameraMode===2?12:4.2)));
- const target=player.position.clone().addScaledVector(f,state.cameraMode===2?22:13.5);target.y=state.cameraMode===2?1.25:1.65;camera.lookAt(target);camera.fov=damp(camera.fov,56+state.speed*.018,2.4,dt);camera.updateProjectionMatrix();
+ const target=player.position.clone().addScaledVector(f,state.cameraMode===2?22:13.5);target.y=state.cameraMode===2?1.25:1.65;camera.lookAt(target);camera.fov=damp(camera.fov,56+Math.abs(state.speed)*.018,2.4,dt);camera.updateProjectionMatrix();
 }
 function animate(){
  requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.12);
