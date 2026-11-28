@@ -8,13 +8,13 @@ import { SMAAPass } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/js
 import { OutputPass } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/OutputPass.js';
 import { mergeGeometries } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/utils/BufferGeometryUtils.js';
 
-const $=id=>document.getElementById(id), BLOCK=130, ROAD=32, CITY_RADIUS=3;
+const $=id=>document.getElementById(id), BLOCK=130, ROAD=32, CITY_RADIUS=2;
 const scene=new THREE.Scene(); scene.background=new THREE.Color(0x080e18); scene.fog=new THREE.FogExp2(0x09121d,.00155);
 const camera=new THREE.PerspectiveCamera(61,innerWidth/innerHeight,.1,1800);camera.position.set(0,4.3,9);
 const renderer=new THREE.WebGLRenderer({canvas:$('scene'),antialias:true,powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=true;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.96;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.useLegacyLights=false;renderer.setClearColor(0x080e18,1);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=true;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.68;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.useLegacyLights=false;renderer.setClearColor(0x080e18,1);
 // Native-resolution WebGL pipeline: no intentional low-resolution scaling, restrained bloom, edge-aware SMAA and explicit output transform.
-const composer=new EffectComposer(renderer);composer.addPass(new RenderPass(scene,camera));composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.14,.18,.88));composer.addPass(new SMAAPass(Math.floor(innerWidth*renderer.getPixelRatio()),Math.floor(innerHeight*renderer.getPixelRatio())));composer.addPass(new OutputPass());
+const composer=new EffectComposer(renderer);composer.addPass(new RenderPass(scene,camera));composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.045,.1,.96));composer.addPass(new SMAAPass(Math.floor(innerWidth*renderer.getPixelRatio()),Math.floor(innerHeight*renderer.getPixelRatio())));composer.addPass(new OutputPass());
 const clock=new THREE.Clock(),keys=Object.create(null),loader=new GLTFLoader(),templates={};
 const traffic=[],rivals=[],police=[],smoke=[],trafficSignals=[],cityBlocks=new Map(),roadRows=[],roadColumns=[],roadMarkRows=[],roadMarkColumns=[];
 const timer={elapsed:0};
@@ -64,20 +64,20 @@ function loadSurfaceSet(prefix,materialSet,repeatX,repeatY){
 }
 const surfaceAssetsReady=Promise.all([loadSurfaceSet('asphalt',[roadMaterialH,roadMaterialV],468,12.8),loadSurfaceSet('concrete',[sidewalkMat],88,88)]);
 
-scene.add(new THREE.HemisphereLight(0x9fc7e4,0x141923,.63));
-const moon=new THREE.DirectionalLight(0x90b8d7,1.45);moon.position.set(-60,95,-70);moon.castShadow=true;moon.shadow.mapSize.set(innerWidth<900?1024:2048,innerWidth<900?1024:2048);moon.shadow.camera.left=-120;moon.shadow.camera.right=120;moon.shadow.camera.top=120;moon.shadow.camera.bottom=-120;moon.shadow.bias=-.00016;scene.add(moon);
-const fill=new THREE.PointLight(0x173e60,82,260,2);fill.position.set(0,35,-20);scene.add(fill);
-const rose=new THREE.PointLight(0x772b64,42,180,2);rose.position.set(85,15,-100);scene.add(rose);
+scene.add(new THREE.HemisphereLight(0x9fc7e4,0x141923,.28));
+const moon=new THREE.DirectionalLight(0x90b8d7,.58);moon.position.set(-60,95,-70);moon.castShadow=true;moon.shadow.mapSize.set(innerWidth<900?1024:2048,innerWidth<900?1024:2048);moon.shadow.camera.left=-120;moon.shadow.camera.right=120;moon.shadow.camera.top=120;moon.shadow.camera.bottom=-120;moon.shadow.bias=-.00016;scene.add(moon);
+const fill=new THREE.PointLight(0x173e60,30,220,2);fill.position.set(0,35,-20);scene.add(fill);
+const rose=new THREE.PointLight(0x772b64,15,150,2);rose.position.set(85,15,-100);scene.add(rose);
 const streetGlowOffsets=[[-17,5,-26],[17,5,-26],[-17,5,26],[17,5,26]];
-const streetGlowPool=[0xffbd78,0x49dff0,0xff5a9e,0x8dcaff].map(color=>{const l=new THREE.PointLight(color,10,34,2);scene.add(l);return l;});
+const streetGlowPool=[0xffbd78,0x49dff0,0xff5a9e,0x8dcaff].map(color=>{const l=new THREE.PointLight(color,4,30,2);scene.add(l);return l;});
 const pmrem=new THREE.PMREMGenerator(renderer);pmrem.compileEquirectangularShader();
 const nightEnvironmentReady=new Promise(resolve=>{
  const applyNightEnvironment=texture=>{
   texture.mapping=THREE.EquirectangularReflectionMapping;
   const target=pmrem.fromEquirectangular(texture);
-  scene.environment=target.texture;scene.environmentIntensity=1.05;scene.userData.environmentTarget=target;
+  scene.environment=target.texture;scene.environmentIntensity=.72;scene.userData.environmentTarget=target;
   // Use the same real HDR panorama for the visible skyline and for physically based reflections.
-  scene.background=texture;scene.backgroundIntensity=.72;scene.userData.backgroundEnvironment=texture;
+  scene.background=texture;scene.backgroundIntensity=.34;scene.userData.backgroundEnvironment=texture;
   pmrem.dispose();resolve(true);
  };
  new RGBELoader().load('./assets/hdr/modern_buildings_night_4k.hdr',applyNightEnvironment,undefined,error=>{
@@ -89,24 +89,68 @@ const nightEnvironmentReady=new Promise(resolve=>{
 });
 
 const cityAssets={facade:null,facadeSize:null,factory:null,factorySize:null,streetLamp:null,streetLampSize:null,hydrant:null,hydrantSize:null};
-function normalizeCityAsset(gltf){
+function normalizeCityAsset(gltf,key='prop'){
  const source=gltf.scene.clone(true);source.updateMatrixWorld(true);
- const bounds=new THREE.Box3().setFromObject(source),size=bounds.getSize(V3()),center=bounds.getCenter(V3());
- const normalized=new THREE.Group(),offset=new THREE.Matrix4().makeTranslation(-center.x,-bounds.min.y,-center.z);
- const batches=new Map(),unmerged=[];let sourceMeshes=0;
+ const candidates=[];
  source.traverse(object=>{
   if(!object.isMesh||!object.geometry)return;
-  sourceMeshes++;object.castShadow=true;object.receiveShadow=true;object.frustumCulled=true;
+  const geometry=object.geometry;
+  if(!geometry.boundingBox)geometry.computeBoundingBox();
+  const bounds=geometry.boundingBox.clone().applyMatrix4(object.matrixWorld);
+  const triangles=geometry.index?geometry.index.count/3:geometry.getAttribute('position').count/3;
+  candidates.push({object,bounds,triangles});
+ });
+
+ // Poly Haven's apartment/factory assets are modular kits: their GLTF scene contains the assembled
+ // primary facade plus loose sample panels and corner pieces laid out beside it. Do not render the
+ // entire 51-metre kit as one building. Keep the dominant spatially connected structure.
+ let selected=candidates;
+ let clusterReport=[];
+ if((key==='facade'||key==='factory')&&candidates.length>1){
+  const parent=candidates.map((_,i)=>i);
+  const find=i=>{while(parent[i]!==i){parent[i]=parent[parent[i]];i=parent[i];}return i;};
+  const unite=(a,b)=>{const ra=find(a),rb=find(b);if(ra!==rb)parent[rb]=ra;};
+  const gap=(a,b)=>{
+   const dx=Math.max(0,a.min.x-b.max.x,b.min.x-a.max.x);
+   const dy=Math.max(0,a.min.y-b.max.y,b.min.y-a.max.y);
+   const dz=Math.max(0,a.min.z-b.max.z,b.min.z-a.max.z);
+   return Math.hypot(dx,dy,dz);
+  };
+  for(let i=0;i<candidates.length;i++)for(let j=i+1;j<candidates.length;j++){
+   if(gap(candidates[i].bounds,candidates[j].bounds)<2.35)unite(i,j);
+  }
+  const groups=new Map();
+  for(let i=0;i<candidates.length;i++){
+   const root=find(i);if(!groups.has(root))groups.set(root,{items:[],triangles:0,bounds:new THREE.Box3()});
+   const group=groups.get(root);group.items.push(candidates[i]);group.triangles+=candidates[i].triangles;group.bounds.union(candidates[i].bounds);
+  }
+  const ranked=[...groups.values()].sort((a,b)=>b.triangles-a.triangles);
+  const totalTriangles=ranked.reduce((sum,group)=>sum+group.triangles,0);
+  clusterReport=ranked.slice(0,6).map(group=>({meshes:group.items.length,triangles:Math.round(group.triangles),bounds:group.bounds.getSize(V3()).toArray().map(v=>v.toFixed(1))}));
+  if(ranked.length>1&&ranked[0].triangles/Math.max(1,totalTriangles)>.18){
+   selected=ranked[0].items;
+  }
+  console.info('Modular building kit selection:',key,'clusters',ranked.length,'kept',selected.length+'/'+candidates.length,'largest cluster',Math.round(ranked[0].triangles/Math.max(1,totalTriangles)*100)+'%',clusterReport);
+ }
+
+ const bounds=new THREE.Box3();
+ for(const item of selected)bounds.union(item.bounds);
+ if(bounds.isEmpty())throw new Error('Imported city asset contains no renderable mesh: '+key);
+ const size=bounds.getSize(V3()),center=bounds.getCenter(V3());
+ const normalized=new THREE.Group(),offset=new THREE.Matrix4().makeTranslation(-center.x,-bounds.min.y,-center.z);
+ const batches=new Map(),unmerged=[];
+ for(const item of selected){
+  const object=item.object;object.castShadow=true;object.receiveShadow=true;object.frustumCulled=true;
   const materials=Array.isArray(object.material)?object.material:[object.material];
   for(const material of materials)if(material&&(material.isMeshStandardMaterial||material.isMeshPhysicalMaterial)){
-   material.envMapIntensity=Math.max(material.envMapIntensity||0,1.05);
+   material.envMapIntensity=Math.max(material.envMapIntensity||0,.78);
    for(const map of [material.map,material.normalMap,material.roughnessMap,material.metalnessMap,material.aoMap,material.emissiveMap]){
     if(map)map.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),16);
    }
   }
   const geometry=object.geometry.clone();geometry.applyMatrix4(object.matrixWorld);geometry.applyMatrix4(offset);
   if(Array.isArray(object.material)||!object.material||Object.keys(geometry.morphAttributes||{}).length){
-   unmerged.push({geometry,material:object.material});return;
+   unmerged.push({geometry,material:object.material});continue;
   }
   geometry.clearGroups();
   if(!geometry.getAttribute('normal'))geometry.computeVertexNormals();
@@ -114,10 +158,10 @@ function normalizeCityAsset(gltf){
    const attribute=geometry.getAttribute(name);
    return name+':'+attribute.itemSize+':'+attribute.normalized;
   }).join('|');
-  const key=object.material.uuid+'|'+attributeKey+'|'+Boolean(geometry.index);
-  if(!batches.has(key))batches.set(key,{material:object.material,geometries:[]});
-  batches.get(key).geometries.push(geometry);
- });
+  const batchKey=object.material.uuid+'|'+attributeKey+'|'+Boolean(geometry.index);
+  if(!batches.has(batchKey))batches.set(batchKey,{material:object.material,geometries:[]});
+  batches.get(batchKey).geometries.push(geometry);
+ }
  for(const batch of batches.values()){
   let merged=null;
   try{merged=mergeGeometries(batch.geometries,false);}catch(error){console.warn('Imported city mesh merge skipped:',error);}
@@ -130,13 +174,13 @@ function normalizeCityAsset(gltf){
   }
  }
  for(const item of unmerged){const mesh=new THREE.Mesh(item.geometry,item.material);mesh.castShadow=true;mesh.receiveShadow=true;normalized.add(mesh);}
- normalized.userData.sourceMeshCount=sourceMeshes;normalized.userData.renderMeshCount=normalized.children.length;
- console.info('Imported city asset draw-call batching:',sourceMeshes,'source meshes →',normalized.children.length,'render meshes');
+ normalized.userData.sourceMeshCount=candidates.length;normalized.userData.selectedMeshCount=selected.length;normalized.userData.renderMeshCount=normalized.children.length;
+ console.info('Imported city asset batching:',key,candidates.length,'source meshes →',selected.length,'structure meshes →',normalized.children.length,'draw meshes; bounds',size.toArray().map(v=>v.toFixed(1)).join(' × '),'m');
  return {model:normalized,size};
 }
 function loadCityAsset(key,path){
  return loader.loadAsync(path).then(gltf=>{
-  const asset=normalizeCityAsset(gltf);cityAssets[key]=asset.model;cityAssets[key+'Size']=asset.size;
+  const asset=normalizeCityAsset(gltf,key);cityAssets[key]=asset.model;cityAssets[key+'Size']=asset.size;
   console.info('Loaded imported city asset:',key,asset.size.toArray().map(v=>v.toFixed(2)).join(' × '),'metres');
   return true;
  }).catch(error=>{console.error('Imported city asset unavailable:',key,error);return false;});
@@ -153,15 +197,14 @@ function makeBuilding(seed,x,z,width,depth,height,colorIndex){
 function hydrateCityBuilding(building){
  const kind=building.userData.cityAssetType,modelSource=cityAssets[kind],size=cityAssets[kind+'Size'];
  if(!modelSource||!size||building.userData.assetHydrated)return;
- const scale=clamp(building.userData.targetWidth/size.x,.72,1.02);
- const unitHeight=size.y*scale;
- const levels=kind==='factory'?1:clamp(Math.round(building.userData.targetHeight/unitHeight),1,5);
- const actualWidth=size.x*scale,actualDepth=size.z*scale;
- for(let level=0;level<levels;level++){
-  const model=modelSource.clone(true);model.scale.setScalar(scale);model.position.y=level*unitHeight;building.add(model);
- }
+ // A downloaded modular facade is already a complete multi-storey section, not a repeatable floor.
+ // Clone it once. Stacking the entire kit creates floating windows, loose panels and model overdraw.
+ const scale=clamp(building.userData.targetWidth/size.x,.66,1.62);
+ const model=modelSource.clone(true);model.scale.setScalar(scale);model.position.y=0;building.add(model);
+ const actualWidth=size.x*scale,actualDepth=size.z*scale,actualHeight=size.y*scale;
  const rotated=building.rotation.y===Math.PI/2||building.rotation.y===Math.PI*1.5;
  building.userData.collision=rotated?{width:actualDepth,depth:actualWidth}:{width:actualWidth,depth:actualDepth};
+ building.userData.actualAssetDimensions={width:actualWidth,height:actualHeight,depth:actualDepth};
  building.userData.assetHydrated=true;
 }
 function addImportedCityProp(parent,key,x,z,scale=1){
@@ -786,4 +829,4 @@ function animate(){
 animate();
 window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);});
 window.NEON_DEBUG=()=>({mode:state.mode,speed:state.speed,x:state.x,z:state.z,heat:state.heat,pursuit:state.pursuit,drift:state.driftScore,blocks:cityBlocks.size,traffic:traffic.length,rivals:rivals.length,police:police.length,render:{width:renderer.domElement.width,height:renderer.domElement.height,pixelRatio:renderer.getPixelRatio(),maxAnisotropy:renderer.capabilities.getMaxAnisotropy(),webgl2:renderer.capabilities.isWebGL2,drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles}});
-console.info('NEON DISTRICT 0.35.0: deferred soundtrack loading, imported CC0 city assets, scanned PBR surfaces and real 4K HDRI.');
+console.info('NEON DISTRICT 0.36.0: primary facade-cluster extraction, single-pass modular building placement, restrained HDRI exposure and reduced bloom.');
