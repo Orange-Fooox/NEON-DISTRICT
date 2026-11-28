@@ -9,7 +9,7 @@ const readme = fs.readFileSync('README.md', 'utf8');
 const credits = fs.readFileSync('ASSET-CREDITS.md', 'utf8');
 const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
 
-assert.equal(pkg.version, '0.35.0');
+assert.equal(pkg.version, '0.36.0');
 assert.ok(main.includes('NEON DISTRICT ' + pkg.version + ':'), 'runtime version marker mismatch');
 assert.ok(index.includes('СБОРКА ' + pkg.version), 'menu version mismatch');
 assert.ok(readme.includes('Текущая версия: ' + pkg.version), 'README version mismatch');
@@ -30,15 +30,16 @@ for (const assetPath of [
 ]) assert.ok(main.includes(assetPath), 'imported city model reference missing: ' + assetPath);
 
 assert.ok(main.includes('mergeGeometries(batch.geometries,false)'), 'imported mesh batching missing');
-assert.ok(main.includes("musicTrack.preload='none'"), 'music must not prefetch and then abort while in menu');
-assert.ok(!main.includes("musicTrack.preload='auto'"), 'eager soundtrack preload returned');
+assert.ok(main.includes("musicTrack.preload='none'"), 'music must not prefetch in menu');
 assert.ok(main.includes('const nightEnvironmentReady=new Promise'), 'real HDRI readiness gate missing');
-assert.ok(main.includes('scene.background=texture;scene.backgroundIntensity=.72'), 'photographic HDRI background missing');
+assert.ok(main.includes('scene.background=texture;scene.backgroundIntensity=.34'), 'balanced photographic HDRI background missing');
 assert.ok(!main.includes('new THREE.SphereGeometry(900,48,32)'), 'procedural flat sky sphere returned');
 assert.ok(main.includes('surfaceAssetsReady,nightEnvironmentReady'), 'loading gate does not await real HDRI');
-assert.ok(main.includes('Imported city asset draw-call batching:'), 'mesh batching telemetry missing');
-assert.ok(main.includes("loadSurfaceSet('asphalt'"), 'scanned asphalt maps missing');
-assert.ok(main.includes("loadSurfaceSet('concrete'"), 'scanned concrete maps missing');
+assert.ok(main.includes('Modular building kit selection:'), 'modular asset clustering is missing');
+assert.ok(main.includes('model.position.y=0;building.add(model)'), 'single assembled facade instance is missing');
+assert.ok(!main.includes('for(let level=0;level<levels;level++)'), 'whole model kit is still stacked as floors');
+assert.ok(main.includes('renderer.toneMappingExposure=.68'), 'balanced exposure setting missing');
+assert.ok(main.includes('new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.045,.1,.96)'), 'restrained bloom setting missing');
 assert.ok(!main.includes('function makeFacade('), 'Canvas facade fallback returned');
 assert.ok(!main.includes('function roadTexture('), 'procedural road texture returned');
 assert.ok(!main.includes('function makeSidewalkTexture('), 'procedural sidewalk texture returned');

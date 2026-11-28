@@ -1,11 +1,12 @@
 {
   "name": "neon-district",
-  "version": "0.35.0",
+  "version": "0.36.0",
   "private": true,
   "type": "module",
-  "description": "Three.js night racing game with imported CC0 city architecture, scanned PBR materials, real 4K HDRI and deferred racing soundtrack loading.",
+  "description": "Three.js night racing game with imported CC0 city architecture, primary facade-cluster extraction, scanned PBR surfaces, balanced night HDRI and vehicle physics.",
   "scripts": {
     "serve": "python -m http.server 8000",
-    "check": "node --check src/main.js"
+    "check": "node --check src/main.js",
+    "validate:assets": "node tools/validate-assets.mjs"
   }
 }
