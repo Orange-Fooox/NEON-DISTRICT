@@ -48,7 +48,16 @@ const roadTexH=roadTexture(),roadTexV=roadTexH.clone();roadTexV.needsUpdate=true
 const roadBump=makeSurfaceDetail(1024,512,914),roadRough=makeSurfaceDetail(1024,512,331);
 const roadMaterialH=new THREE.MeshPhysicalMaterial({map:roadTexH,bumpMap:roadBump,bumpScale:.075,roughnessMap:roadRough,color:0x9aa8b2,metalness:.08,roughness:.38,clearcoat:.62,clearcoatRoughness:.19,envMapIntensity:1.15});
 const roadMaterialV=new THREE.MeshPhysicalMaterial({map:roadTexV,bumpMap:roadBump,bumpScale:.075,roughnessMap:roadRough,color:0x9aa8b2,metalness:.08,roughness:.4,clearcoat:.58,clearcoatRoughness:.2,envMapIntensity:1.1});
-const sidewalkGeo=new THREE.PlaneGeometry(BLOCK-ROAD,BLOCK-ROAD),sidewalkMat=std(0x28333c,.12,.82);
+function makeSidewalkTexture(){
+ const c=document.createElement('canvas');c.width=512;c.height=512;const x=c.getContext('2d');x.fillStyle='#62686a';x.fillRect(0,0,512,512);
+ for(let i=0;i<16000;i++){const v=65+Math.floor(Math.random()*65);x.fillStyle='rgba('+v+','+(v+2)+','+(v+3)+','+(.05+Math.random()*.18)+')';x.fillRect(Math.random()*512,Math.random()*512,1+Math.random()*3,1+Math.random()*3);}
+ // Large cut-stone slabs, recessed joints, patched repairs and dark water staining.
+ x.strokeStyle='rgba(8,14,18,.48)';x.lineWidth=5;for(let y=0;y<=512;y+=128){x.beginPath();x.moveTo(0,y);x.lineTo(512,y);x.stroke();}for(let row=0;row<4;row++)for(let col=0;col<4;col++){const ox=(row%2)*64;x.strokeStyle='rgba(170,180,178,.16)';x.lineWidth=2;x.strokeRect(col*128+ox+4,row*128+4,120,120);}
+ for(let i=0;i<34;i++){x.fillStyle='rgba(12,23,28,'+(.035+Math.random()*.07)+')';x.beginPath();x.ellipse(Math.random()*512,Math.random()*512,8+Math.random()*34,4+Math.random()*16,Math.random()*Math.PI,0,Math.PI*2);x.fill();}
+ x.fillStyle='rgba(20,28,31,.8)';x.fillRect(40,40,62,3);x.fillRect(40,40,3,62);x.fillStyle='rgba(180,190,188,.2)';x.fillRect(44,44,54,2);
+ return texFromCanvas(c,3,3);
+}
+const sidewalkTexture=makeSidewalkTexture(),sidewalkGeo=new THREE.PlaneGeometry(BLOCK-ROAD,BLOCK-ROAD),sidewalkMat=new THREE.MeshStandardMaterial({map:sidewalkTexture,bumpMap:sidewalkTexture,bumpScale:.035,color:0xa1a7a7,metalness:.04,roughness:.9});
 scene.add(new THREE.HemisphereLight(0x9fc7e4,0x141923,.63));
 const moon=new THREE.DirectionalLight(0x90b8d7,1.45);moon.position.set(-60,95,-70);moon.castShadow=true;moon.shadow.mapSize.set(innerWidth<900?1024:2048,innerWidth<900?1024:2048);moon.shadow.camera.left=-120;moon.shadow.camera.right=120;moon.shadow.camera.top=120;moon.shadow.camera.bottom=-120;moon.shadow.bias=-.00016;scene.add(moon);
 const fill=new THREE.PointLight(0x173e60,82,260,2);fill.position.set(0,35,-20);scene.add(fill);
@@ -60,12 +69,35 @@ const sky=new THREE.Mesh(new THREE.SphereGeometry(900,32,24),new THREE.MeshBasic
 const starsGeo=new THREE.BufferGeometry(),stars=new Float32Array(550*3);for(let i=0;i<550;i++){stars[i*3]=(Math.random()-.5)*1600;stars[i*3+1]=120+Math.random()*250;stars[i*3+2]=(Math.random()-.5)*1600;}starsGeo.setAttribute('position',new THREE.BufferAttribute(stars,3));scene.add(new THREE.Points(starsGeo,new THREE.PointsMaterial({color:0x9fc0d8,size:.8,transparent:true,opacity:.28})));
 
 function makeFacade(seed){
- const c=document.createElement('canvas');c.width=512;c.height=1024;const x=c.getContext('2d');const bases=['#111b26','#17202b','#1b2028','#101821','#24242b'];x.fillStyle=bases[Math.floor(seeded(seed,1)*bases.length)];x.fillRect(0,0,512,1024);
+ const c=document.createElement('canvas');c.width=512;c.height=1024;const x=c.getContext('2d');
+ const bases=['#111923','#171f2a','#20242c','#101923','#25242a'];x.fillStyle=bases[Math.floor(seeded(seed,1)*bases.length)];x.fillRect(0,0,512,1024);
  const glow=document.createElement('canvas');glow.width=512;glow.height=1024;const g=glow.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,512,1024);
- x.strokeStyle='rgba(150,180,195,.16)';x.lineWidth=3;for(let y=0;y<1024;y+=64){x.beginPath();x.moveTo(0,y);x.lineTo(512,y);x.stroke();}
- const colors=['#f7bd6b','#5fdbea','#b3d4e4','#e88c65','#86a9c3'];
- for(let row=0;row<15;row++)for(let col=0;col<7;col++){const lit=seeded(seed,row,col)>.34,wx=16+col*70,wy=18+row*66;x.fillStyle='#080e15';x.fillRect(wx-4,wy-4,50,44);x.fillStyle=lit?colors[Math.floor(seeded(seed+7,row,col)*colors.length)]:'#192936';x.globalAlpha=lit?.56+seeded(seed+4,row,col)*.42:.82;x.fillRect(wx,wy,42,34);x.fillStyle='rgba(255,255,255,.2)';x.fillRect(wx+3,wy+3,3,28);if(lit){g.globalAlpha=.85;g.fillStyle='#fff';g.fillRect(wx,wy,42,34);}}
- x.globalAlpha=1;g.globalAlpha=1;for(let i=0;i<25;i++){x.fillStyle='rgba(3,8,13,.4)';x.fillRect(Math.random()*512,Math.random()*1024,Math.random()*12,Math.random()*36);}
+ // Concrete facade panels, weathering and rain streaks give each generated tower a less synthetic surface.
+ for(let row=0;row<16;row++){
+  const y=row*64;x.fillStyle=row%2?'rgba(110,132,145,.055)':'rgba(0,0,0,.12)';x.fillRect(0,y,512,64);
+  x.fillStyle='rgba(170,190,200,.13)';x.fillRect(0,y+61,512,3);
+ }
+ for(let i=0;i<210;i++){const xx=seeded(seed+31,i)*512,yy=seeded(seed+37,i)*1024,len=8+seeded(seed+41,i)*105;x.fillStyle='rgba(2,7,12,'+(.08+seeded(seed+43,i)*.2)+')';x.fillRect(xx,yy,1+seeded(seed+47,i)*3,len);}
+ const colors=['#f7bd6b','#5fdbea','#b3d4e4','#e88c65','#86a9c3','#d7a2c9'];
+ for(let row=0;row<15;row++)for(let col=0;col<8;col++){
+  const wx=12+col*62,wy=12+row*67,lit=seeded(seed,row,col)>.38,tone=colors[Math.floor(seeded(seed+7,row,col)*colors.length)];
+  // Deep window recess and anodised metal frame.
+  x.fillStyle='#050a10';x.fillRect(wx-5,wy-5,52,49);x.fillStyle='#56636d';x.fillRect(wx-2,wy-2,46,43);
+  x.fillStyle=lit?tone:'#14232e';x.globalAlpha=lit?.52+seeded(seed+4,row,col)*.43:.95;x.fillRect(wx+1,wy+1,40,37);x.globalAlpha=1;
+  // Window mullions, sill, reflected sky and occasional blinds/curtains.
+  x.fillStyle='rgba(5,12,19,.85)';x.fillRect(wx+19,wy,3,39);x.fillRect(wx,wy+18,42,2);
+  x.fillStyle='rgba(255,255,255,.18)';x.fillRect(wx+3,wy+3,3,31);x.fillStyle='rgba(0,0,0,.25)';x.fillRect(wx+5,wy+34,35,3);
+  if(seeded(seed+11,row,col)>.73){x.fillStyle='rgba(5,10,16,.62)';for(let k=0;k<5;k++)x.fillRect(wx+1,wy+5+k*6,40,2);}
+  if(seeded(seed+13,row,col)>.88){x.fillStyle='#202c35';x.fillRect(wx+5,wy+39,34,7);x.fillStyle='#667781';x.fillRect(wx+5,wy+39,34,2);}
+  if(lit){g.fillStyle=tone;g.globalAlpha=.22+seeded(seed+17,row,col)*.2;g.fillRect(wx+1,wy+1,40,37);g.globalAlpha=1;}
+ }
+ // Mechanical ventilation grilles, utility panels and occasional illuminated office floors.
+ for(let row=0;row<15;row++)for(let col=0;col<4;col++)if(seeded(seed+23,row,col)>.62){
+  const xx=24+col*124,yy=48+row*67;x.fillStyle='#0a1118';x.fillRect(xx,yy,30,9);x.fillStyle='#53636d';for(let k=0;k<5;k++)x.fillRect(xx+2+k*6,yy+2,2,5);
+ }
+ // Vertical architectural joints and subtle corner shadowing.
+ x.fillStyle='rgba(0,0,0,.22)';x.fillRect(0,0,8,1024);x.fillRect(504,0,8,1024);
+ x.fillStyle='rgba(150,180,195,.13)';for(let y=0;y<1024;y+=128)x.fillRect(0,y,512,2);
  return {color:texFromCanvas(c),emissive:texFromCanvas(glow)};
 }
 const facadeCache=Array.from({length:28},(_,i)=>makeFacade(i+1)),facadeDetailCache=Array.from({length:28},(_,i)=>makeSurfaceDetail(512,1024,700+i)),shopWords=['SPEED SHOP','NIGHT SHIFT','MIDNIGHT','TURBO LAB','DRIFT CLUB','GARAGE 09','NO LIMIT','CITY LIGHT'];
@@ -97,6 +129,9 @@ function makeBuilding(seed,x,z,width,depth,height,colorIndex){
  addBox(group,std(0x64737b,.7,.3),width*.2,height+1.42,-depth*.12,width*.3,.16,depth*.32,true);
  const antenna=addBox(group,metal,-width*.22,height+2.2,-depth*.2,.12,2.8,.12,true);
  const sign=makeNeon(shopWords[seed%shopWords.length],seed%2?'#38dfe9':'#ff4b91',Math.min(width-1,9));sign.position.set(0,height*.58,depth/2+.035);group.add(sign);
+ // Secondary vertical lightbox and rooftop identity panel create a layered skyline silhouette.
+ const blade=makeNeon(seed%3===0?'HOTEL':seed%3===1?'GARAGE':'NIGHT','#ffad55',Math.min(5,width*.32));blade.rotation.z=Math.PI/2;blade.position.set(width*.43,height*.72,depth/2+.08);group.add(blade);
+ const roofSign=makeNeon(seed%2?'DISTRICT 09':'NEON CITY',seed%2?'#42dce8':'#ff5b9c',Math.min(width*.72,11));roofSign.position.set(0,height+.58,-depth*.12);roofSign.rotation.x=-.12;group.add(roofSign);
  // Small illuminated corner marker gives each generated block a recognisable night-city identity.
  addBox(group,std(0x17232d,.6,.35,seed%2?0x1b8caa:0x9d275c,.9),0,height*.76,-depth/2-.18,Math.min(width*.45,5),.18,.25,true);
  group.position.set(x,0,z);group.userData.collision={width,depth};return group;
@@ -352,4 +387,4 @@ function animate(){
 animate();
 window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio||1,innerWidth<900?1.15:1.65));composer.setSize(innerWidth,innerHeight);});
 window.NEON_DEBUG=()=>({mode:state.mode,speed:state.speed,x:state.x,z:state.z,heat:state.heat,pursuit:state.pursuit,drift:state.driftScore,blocks:cityBlocks.size,traffic:traffic.length,rivals:rivals.length,police:police.length});
-console.info('NEON DISTRICT 0.9.0: rival collision response, reset-safe skid marks, wet-weather city streaming, PBR surfaces and police pursuit.');
+console.info('NEON DISTRICT 0.10.0: high-detail procedural facades, weathered concrete sidewalks, layered neon architecture, rival collisions and wet-night city rendering.');
