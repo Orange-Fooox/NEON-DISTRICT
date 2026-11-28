@@ -6,6 +6,7 @@ import { RenderPass } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/
 import { UnrealBloomPass } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { SMAAPass } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/SMAAPass.js';
 import { OutputPass } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/OutputPass.js';
+import { mergeGeometries } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/utils/BufferGeometryUtils.js';
 
 const $=id=>document.getElementById(id), BLOCK=130, ROAD=32, CITY_RADIUS=3;
 const scene=new THREE.Scene(); scene.background=new THREE.Color(0x080e18); scene.fog=new THREE.FogExp2(0x09121d,.00155);
@@ -85,18 +86,47 @@ const cityAssets={facade:null,facadeSize:null,factory:null,factorySize:null,stre
 function normalizeCityAsset(gltf){
  const source=gltf.scene.clone(true);source.updateMatrixWorld(true);
  const bounds=new THREE.Box3().setFromObject(source),size=bounds.getSize(V3()),center=bounds.getCenter(V3());
- const normalized=new THREE.Group();
- source.position.x-=center.x;source.position.y-=bounds.min.y;source.position.z-=center.z;
+ const normalized=new THREE.Group(),offset=new THREE.Matrix4().makeTranslation(-center.x,-bounds.min.y,-center.z);
+ const batches=new Map(),unmerged=[];let sourceMeshes=0;
  source.traverse(object=>{
-  if(!object.isMesh)return;
-  object.castShadow=true;object.receiveShadow=true;object.frustumCulled=true;
+  if(!object.isMesh||!object.geometry)return;
+  sourceMeshes++;object.castShadow=true;object.receiveShadow=true;object.frustumCulled=true;
   const materials=Array.isArray(object.material)?object.material:[object.material];
   for(const material of materials)if(material&&(material.isMeshStandardMaterial||material.isMeshPhysicalMaterial)){
-   material.envMapIntensity=Math.max(material.envMapIntensity||0,.95);
-   if(material.map)material.map.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),16);
+   material.envMapIntensity=Math.max(material.envMapIntensity||0,1.05);
+   for(const map of [material.map,material.normalMap,material.roughnessMap,material.metalnessMap,material.aoMap,material.emissiveMap]){
+    if(map)map.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),16);
+   }
   }
+  const geometry=object.geometry.clone();geometry.applyMatrix4(object.matrixWorld);geometry.applyMatrix4(offset);
+  if(Array.isArray(object.material)||!object.material||Object.keys(geometry.morphAttributes||{}).length){
+   unmerged.push({geometry,material:object.material});return;
+  }
+  geometry.clearGroups();
+  if(!geometry.getAttribute('normal'))geometry.computeVertexNormals();
+  const attributeKey=Object.keys(geometry.attributes).sort().map(name=>{
+   const attribute=geometry.getAttribute(name);
+   return name+':'+attribute.itemSize+':'+attribute.normalized;
+  }).join('|');
+  const key=object.material.uuid+'|'+attributeKey+'|'+Boolean(geometry.index);
+  if(!batches.has(key))batches.set(key,{material:object.material,geometries:[]});
+  batches.get(key).geometries.push(geometry);
  });
- normalized.add(source);return {model:normalized,size};
+ for(const batch of batches.values()){
+  let merged=null;
+  try{merged=mergeGeometries(batch.geometries,false);}catch(error){console.warn('Imported city mesh merge skipped:',error);}
+  if(merged){
+   merged.computeBoundingBox();merged.computeBoundingSphere();
+   const mesh=new THREE.Mesh(merged,batch.material);mesh.castShadow=true;mesh.receiveShadow=true;mesh.frustumCulled=true;normalized.add(mesh);
+   batch.geometries.forEach(geometry=>geometry.dispose());
+  }else{
+   for(const geometry of batch.geometries){const mesh=new THREE.Mesh(geometry,batch.material);mesh.castShadow=true;mesh.receiveShadow=true;normalized.add(mesh);}
+  }
+ }
+ for(const item of unmerged){const mesh=new THREE.Mesh(item.geometry,item.material);mesh.castShadow=true;mesh.receiveShadow=true;normalized.add(mesh);}
+ normalized.userData.sourceMeshCount=sourceMeshes;normalized.userData.renderMeshCount=normalized.children.length;
+ console.info('Imported city asset draw-call batching:',sourceMeshes,'source meshes →',normalized.children.length,'render meshes');
+ return {model:normalized,size};
 }
 function loadCityAsset(key,path){
  return loader.loadAsync(path).then(gltf=>{
@@ -119,7 +149,7 @@ function hydrateCityBuilding(building){
  if(!modelSource||!size||building.userData.assetHydrated)return;
  const scale=clamp(building.userData.targetWidth/size.x,.72,1.02);
  const unitHeight=size.y*scale;
- const levels=kind==='factory'?1:clamp(Math.ceil(building.userData.targetHeight/unitHeight),1,2);
+ const levels=kind==='factory'?1:clamp(Math.round(building.userData.targetHeight/unitHeight),1,5);
  const actualWidth=size.x*scale,actualDepth=size.z*scale;
  for(let level=0;level<levels;level++){
   const model=modelSource.clone(true);model.scale.setScalar(scale);model.position.y=level*unitHeight;building.add(model);
@@ -135,11 +165,11 @@ function addImportedCityProp(parent,key,x,z,scale=1){
 }
 function hydrateCityProps(block){
  if(block.userData.cityPropsHydrated)return;
- if(!cityAssets.streetLamp||!cityAssets.hydrant)return;
- addImportedCityProp(block,'streetLamp',-42,-42,1.55);
+ let placed=false;
+ if(cityAssets.streetLamp){addImportedCityProp(block,'streetLamp',-42,-42,1.55);placed=true;}
  const seed=Math.abs(block.position.x*37+block.position.z*19);
- if(Math.round(seed)%4===0)addImportedCityProp(block,'hydrant',40,40,1);
- block.userData.cityPropsHydrated=true;
+ if(cityAssets.hydrant&&Math.round(seed)%7===0){addImportedCityProp(block,'hydrant',40,40,1);placed=true;}
+ block.userData.cityPropsHydrated=placed;
 }
 function loadCityArchitecture(){
  return Promise.all([
@@ -149,7 +179,7 @@ function loadCityArchitecture(){
   loadCityAsset('hydrant','./assets/city/hydrant/scene.gltf')
  ]).then(results=>{
   for(const block of cityBlocks.values()){for(const child of block.children)if(child.userData.cityAssetType)hydrateCityBuilding(child);hydrateCityProps(block);}
-  return results.every(Boolean);
+  return Boolean(results[0]&&results[1]);
  });
 }
 function buildBlock(ix,iz){
@@ -362,14 +392,22 @@ const dent=new THREE.Mesh(new THREE.BoxGeometry(1.05,.18,.12),dentMat);dent.posi
 const crackedPane=new THREE.Mesh(new THREE.BoxGeometry(1.15,.42,.025),brokenGlass);crackedPane.position.set(0,1.12,-.9);damageRig.add(crackedPane);
 const crackMat=new THREE.LineBasicMaterial({color:0xd9edf0,transparent:true,opacity:.8});
 for(const side of [-1,1]){const points=[new THREE.Vector3(0,1.12,-.92),new THREE.Vector3(side*.32,1.23,-.93),new THREE.Vector3(side*.5,1.04,-.94),new THREE.Vector3(side*.68,1.19,-.93)];damageRig.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(points),crackMat));}
-const carLoads=Promise.all([loadModel('sport','./assets/player-car.glb'),loadModel('police','./assets/police-car.glb'),loadModel('sedan','./assets/silver-sedan.glb'),loadModel('suv','./assets/black-suv.glb')]).then(()=>{
+const carLoads=Promise.all([loadModel('sport','./assets/player-car.glb'),loadModel('police','./assets/police-car.glb'),loadModel('sedan','./assets/silver-sedan.glb'),loadModel('suv','./assets/black-suv.glb')]).then(results=>{
+ if(!results.every(Boolean))return false;
  attachModel(player,'sport',4.9);traffic.forEach((c,i)=>attachModel(c,i%3===0?'suv':'sedan',4.8));rivals.forEach(c=>attachModel(c,'sport',4.9));police.forEach(c=>attachModel(c,'police',4.9));
+ return true;
 });
-Promise.all([carLoads,cityAssetPromise,surfaceAssetsReady]).then(([,cityResults])=>{
- if(cityResults)$('loading').classList.add('done');
- else $('loading').querySelector('small').textContent='НЕ ВСЕ ГОРОДСКИЕ GLTF ЗАГРУЖЕНЫ — ПРОВЕРЬТЕ start.bat';
+Promise.all([carLoads,cityAssetPromise,surfaceAssetsReady]).then(([carsReady,cityResults,surfaceResults])=>{
+ const surfacesReady=surfaceResults.every(Boolean);
+ if(carsReady&&cityResults&&surfacesReady){
+  $('loading').querySelector('small').textContent='ИМПОРТИРОВАННЫЕ МОДЕЛИ И PBR-МАТЕРИАЛЫ ЗАГРУЖЕНЫ';
+  $('loading').classList.add('done');
+ }else{
+  const missing=[];if(!carsReady)missing.push('АВТОМОБИЛИ GLTF');if(!cityResults)missing.push('АРХИТЕКТУРА GLTF');if(!surfacesReady)missing.push('СКАНИРОВАННЫЕ PBR-ТЕКСТУРЫ');
+  $('loading').querySelector('small').textContent='ОШИБКА РЕСУРСОВ: '+missing.join(' / ')+' — ПРОВЕРЬТЕ start.bat';
+  console.error('Gameplay remains locked because imported assets are missing:',missing);
+ }
 });
-setTimeout(()=>{$('loading').classList.add('done');},45000);
 function labelSprite(text,color='#5cebf4'){
  const c=document.createElement('canvas');c.width=512;c.height=112;const x=c.getContext('2d');x.fillStyle='rgba(3,8,15,.76)';x.fillRect(0,12,512,88);x.strokeStyle=color;x.lineWidth=4;x.strokeRect(3,14,506,84);x.fillStyle=color;x.font='bold 54px Arial';x.textAlign='center';x.textBaseline='middle';x.fillText(text,256,58);
  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:texFromCanvas(c),transparent:true,depthWrite:false}));s.scale.set(2.7,.62,1);s.position.y=2.8;return s;
