@@ -1,9 +1,9 @@
 {
   "name": "neon-district",
-  "version": "0.21.0",
+  "version": "0.22.0",
   "private": true,
   "type": "module",
-  "description": "Night racing prototype with localized vertex-based body damage, animated front-wheel steering, dynamic traffic lighting and PBR city surfaces",
+  "description": "Native-resolution WebGL night racing prototype with localized vehicle damage, enhanced PBR paint and glass, animated steering and dynamic traffic lighting",
   "scripts": {
     "serve": "python -m http.server 8000",
     "check": "node --check src/main.js"
