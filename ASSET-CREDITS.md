@@ -10,7 +10,7 @@
 | assets/silver-sedan.glb | Silver Sedan Car, 19,736 triangles | [Mint](https://mint.gg/free-3d-models/silver-sedan-car) |
 | assets/hansaplatz_1k.hdr | Ночной городской HDRI | [Poly Haven — Hansaplatz](https://polyhaven.com/a/hansaplatz) |
 
-HDRI Hansaplatz сделан Greg Zaal и распространяется по CC0. Модели Mint — CC0 1.0 Universal. Визуальные вывески, процедурные фасады, разметка и часть геометрии генерируются кодом проекта.
+HDRI Hansaplatz сделан Greg Zaal и распространяется по CC0. Модели Mint — CC0 1.0 Universal. Основные здания, фасады, фонари, гидранты, автомобили и ночное окружение используются как импортированные GLTF/HDRI-ассеты. Фасадные и дорожные материалы не рисуются через Canvas: они загружаются как сканированные PBR-карты. Геометрия дорожного полотна и разметки пока собирается игровым движком для бесшовной прокладки улиц; дождь, дым, рябь и интерфейс остаются кодовыми игровыми эффектами.
 
 Three.js подключается с jsDelivr во время запуска.
 

@@ -1,9 +1,9 @@
 {
   "name": "neon-district",
-  "version": "0.32.0",
+  "version": "0.33.0",
   "private": true,
   "type": "module",
-  "description": "Three.js night racing game with imported CC0 Poly Haven residential and industrial architecture, photoreal street props, a 4K night-city HDRI, scanned PBR surfaces, deformable vehicles and a streamed open-world district.",
+  "description": "Three.js night racing game with imported CC0 city architecture, batched GLTF meshes, scanned PBR road/concrete materials, 4K night HDRI, vehicle physics, collisions and deformable damage.",
   "scripts": {
     "serve": "python -m http.server 8000",
     "check": "node --check src/main.js"
