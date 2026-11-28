@@ -136,11 +136,31 @@ function makeBuilding(seed,x,z,width,depth,height,colorIndex){
  addBox(group,std(0x283943,.8,.28),0,4.55,depth/2+.2,width*.84,.18,.3);
  // Repeating architectural floor bands, projecting ledges and vertical metal fins.
  const floors=Math.min(7,Math.floor(height/5.5));
- for(let f=1;f<=floors;f++){const y=f*height/(floors+1);addBox(group,std(0x56636b,.72,.36),0,y,depth/2+.12,width+.22,.13,.22);if(f%2===0)addBox(group,std(0x111a22,.8,.28),0,y+.34,depth/2+.23,width*.62,.12,.65);}
+ for(let f=1;f<=floors;f++){
+  const y=f*height/(floors+1);addBox(group,std(0x56636b,.72,.36),0,y,depth/2+.12,width+.22,.13,.22);
+  if(f%2===0)addBox(group,std(0x111a22,.8,.28),0,y+.34,depth/2+.23,width*.62,.12,.65);
+  // Selective recessed balconies add real depth and break the repeated flat-tower rhythm.
+  if(f>1&&seeded(seed,f,73)>.58){const bx=(seeded(seed,f,74)>.5?1:-1)*width*.2,bw=Math.min(3.6,width*.22),bz=depth/2+.62;
+   addBox(group,std(0x26343d,.78,.3),bx,y+.12,bz,bw,.16,1.12,true);
+   addBox(group,metal,bx,y+.68,bz+.53,bw,.075,.075);
+   for(const edge of [-1,1]){addBox(group,metal,bx+edge*(bw/2-.04),y+.42,bz+.53,.075,.55,.075);addBox(group,metal,bx+edge*(bw/2-.04),y+.42,bz-.46,.075,.55,.075);}
+   addBox(group,metal,bx,y+.42,bz-.46,bw,.55,.075);
+  }
+ }
  for(const side of [-1,1]){addBox(group,std(0x35434d,.8,.3),side*(width/2-.28),height*.52,depth/2+.13,.34,height*.94,.32,true);addBox(group,std(0x35434d,.8,.3),side*(width/2-.28),height*.52,-depth/2-.13,.34,height*.94,.32,true);}
  // Rooftop plant, vents and antenna silhouettes catch the skyline light.
  addBox(group,std(0x111922,.65,.4),width*.2,height+.8,-depth*.12,width*.28,1.1,depth*.3,true);
  addBox(group,std(0x64737b,.7,.3),width*.2,height+1.42,-depth*.12,width*.3,.16,depth*.32,true);
+ // Rooftop HVAC plant: service housings, louvred intake faces, duct runs and fan caps.
+ for(let unit=0;unit<2;unit++){const ux=-width*.27+unit*width*.19,uz=depth*.2;
+  addBox(group,std(0x293943,.72,.34),ux,height+.62,uz,Math.min(3.8,width*.18),1.15,2.2,true);
+  addBox(group,std(0x65747c,.76,.3),ux,height+1.22,uz,Math.min(3.9,width*.18),.12,2.28);
+  for(let slat=0;slat<5;slat++)addBox(group,std(0x111a20,.7,.4),ux,height+.48+slat*.13,uz+1.12,Math.min(2.9,width*.14),.035,.035);
+  const fan=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.09,12),std(0x18242b,.6,.38));fan.position.set(ux,height+1.32,uz);group.add(fan);
+  for(let blade=0;blade<4;blade++){const a=blade*Math.PI/2,fin=addBox(group,metal,ux+Math.cos(a)*.2,height+1.39,uz+Math.sin(a)*.2,.48,.035,.12);fin.rotation.y=-a;}
+ }
+ addBox(group,std(0x34434d,.75,.34),0,height+.28,depth*.36,width*.62,.12,.12);
+ addBox(group,std(0x34434d,.75,.34),0,height+.28,-depth*.36,width*.62,.12,.12);
  const antenna=addBox(group,metal,-width*.22,height+2.2,-depth*.2,.12,2.8,.12,true);
  const sign=makeNeon(shopWords[seed%shopWords.length],seed%2?'#38dfe9':'#ff4b91',Math.min(width-1,9));sign.position.set(0,height*.58,depth/2+.035);group.add(sign);
  // Secondary vertical lightbox and rooftop identity panel create a layered skyline silhouette.
