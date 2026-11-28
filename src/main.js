@@ -38,8 +38,12 @@ function makeSurfaceDetail(width,height,seed=1){
 }
 function roadTexture(){
  const c=document.createElement('canvas');c.width=2048;c.height=1024;const x=c.getContext('2d');x.scale(2,2);x.fillStyle='#11171d';x.fillRect(0,0,1024,512);
- for(let i=0;i<22000;i++){const v=20+Math.random()*35;x.fillStyle='rgba('+v+','+(v+5)+','+(v+9)+','+(Math.random()*.22)+')';x.fillRect(Math.random()*1024,Math.random()*512,1+Math.random()*3,1+Math.random()*2);}
- for(let i=0;i<90;i++){x.fillStyle='rgba(66,112,129,'+(.02+Math.random()*.07)+')';x.beginPath();x.ellipse(Math.random()*1024,Math.random()*512,8+Math.random()*35,2+Math.random()*8,Math.random(),0,Math.PI*2);x.fill();}
+ // Fine aggregate, embedded grit and small tar repairs at the texture's native 2K resolution.
+ for(let i=0;i<52000;i++){const v=17+Math.random()*48,a=.035+Math.random()*.2;x.fillStyle='rgba('+v+','+(v+4)+','+(v+8)+','+a+')';x.fillRect(Math.random()*1024,Math.random()*512,.35+Math.random()*1.8,.35+Math.random()*1.5);}
+ for(let i=0;i<180;i++){x.fillStyle='rgba(66,112,129,'+(.018+Math.random()*.065)+')';x.beginPath();x.ellipse(Math.random()*1024,Math.random()*512,5+Math.random()*42,1+Math.random()*9,Math.random(),0,Math.PI*2);x.fill();}
+ for(let i=0;i<34;i++){const px=Math.random()*1024,py=Math.random()*512;x.fillStyle='rgba(5,9,12,'+(.08+Math.random()*.14)+')';x.beginPath();x.ellipse(px,py,8+Math.random()*28,3+Math.random()*9,Math.random(),0,Math.PI*2);x.fill();x.strokeStyle='rgba(112,130,136,.12)';x.lineWidth=.8;x.stroke();}
+ // Hairline asphalt cracks and sealed repair seams.
+ for(let i=0;i<95;i++){let px=Math.random()*1024,py=Math.random()*512;x.beginPath();x.moveTo(px,py);for(let n=0;n<3+Math.random()*5;n++){px+=(Math.random()-.5)*15;py+=(Math.random()-.5)*13;x.lineTo(px,py);}x.strokeStyle='rgba(2,5,8,'+(.22+Math.random()*.25)+')';x.lineWidth=.55+Math.random()*.8;x.stroke();}
  x.fillStyle='rgba(255,255,255,.54)';x.fillRect(0,104,1024,3);x.fillRect(0,405,1024,3);x.fillStyle='rgba(255,255,255,.62)';
  for(let a=0;a<1024;a+=100){x.fillRect(a,145,46,3);x.fillRect(a,364,46,3);}
  x.fillStyle='#d7a94f';x.fillRect(0,251,1024,3);x.fillRect(0,258,1024,3);
@@ -53,7 +57,10 @@ const roadMaterialH=new THREE.MeshPhysicalMaterial({map:roadTexH,bumpMap:roadBum
 const roadMaterialV=new THREE.MeshPhysicalMaterial({map:roadTexV,bumpMap:roadBump,bumpScale:.075,roughnessMap:roadRough,color:0x9aa8b2,metalness:.08,roughness:.4,clearcoat:.58,clearcoatRoughness:.2,envMapIntensity:1.1});
 function makeSidewalkTexture(){
  const c=document.createElement('canvas');c.width=1024;c.height=1024;const x=c.getContext('2d');x.scale(2,2);x.fillStyle='#62686a';x.fillRect(0,0,512,512);
- for(let i=0;i<16000;i++){const v=65+Math.floor(Math.random()*65);x.fillStyle='rgba('+v+','+(v+2)+','+(v+3)+','+(.05+Math.random()*.18)+')';x.fillRect(Math.random()*512,Math.random()*512,1+Math.random()*3,1+Math.random()*3);}
+ // Dense mineral grain, pores and aggregate variation survive close camera views.
+ for(let i=0;i<42000;i++){const v=48+Math.floor(Math.random()*92),a=.035+Math.random()*.16;x.fillStyle='rgba('+v+','+(v+2)+','+(v+3)+','+a+')';x.fillRect(Math.random()*512,Math.random()*512,.35+Math.random()*1.8,.35+Math.random()*1.8);}
+ // Small chips, hairline fractures and darkened joints.
+ for(let i=0;i<75;i++){const px=Math.random()*512,py=Math.random()*512;x.beginPath();x.moveTo(px,py);for(let n=0;n<2+Math.random()*4;n++)x.lineTo(px+(Math.random()-.5)*13,py+(Math.random()-.5)*11);x.strokeStyle='rgba(12,18,20,'+(.12+Math.random()*.22)+')';x.lineWidth=.5+Math.random()*.8;x.stroke();}
  // Large cut-stone slabs, recessed joints, patched repairs and dark water staining.
  x.strokeStyle='rgba(8,14,18,.48)';x.lineWidth=5;for(let y=0;y<=512;y+=128){x.beginPath();x.moveTo(0,y);x.lineTo(512,y);x.stroke();}for(let row=0;row<4;row++)for(let col=0;col<4;col++){const ox=(row%2)*64;x.strokeStyle='rgba(170,180,178,.16)';x.lineWidth=2;x.strokeRect(col*128+ox+4,row*128+4,120,120);}
  for(let i=0;i<34;i++){x.fillStyle='rgba(12,23,28,'+(.035+Math.random()*.07)+')';x.beginPath();x.ellipse(Math.random()*512,Math.random()*512,8+Math.random()*34,4+Math.random()*16,Math.random()*Math.PI,0,Math.PI*2);x.fill();}
@@ -144,10 +151,21 @@ function makeBuilding(seed,x,z,width,depth,height,colorIndex){
  group.position.set(x,0,z);group.userData.collision={width,depth};return group;
 }
 function streetLamp(){
- const g=new THREE.Group();addBox(g,metal,0,3.9,0,.2,7.8,.2,true);addBox(g,metal,.9,7.65,0,2.1,.16,.16,true);
- const bulb=new THREE.Mesh(new THREE.BoxGeometry(.9,.2,.7),new THREE.MeshBasicMaterial({color:0xe3fbff}));bulb.position.set(1.7,7.55,0);g.add(bulb);
- const halo=new THREE.Mesh(new THREE.SphereGeometry(.34,10,8),new THREE.MeshBasicMaterial({color:0xffd69a,transparent:true,opacity:.18}));halo.position.copy(bulb.position);g.add(halo);
- g.userData.breakable=true;g.userData.broken=false;return g;
+ const g=new THREE.Group();
+ // Cast-metal footing, access plate and segmented pole collars.
+ const base=new THREE.Mesh(new THREE.CylinderGeometry(.34,.48,.32,12),std(0x26343c,.82,.32));base.position.y=.16;base.castShadow=true;g.add(base);
+ const foot=new THREE.Mesh(new THREE.CylinderGeometry(.25,.29,.18,12),metal);foot.position.y=.39;g.add(foot);
+ addBox(g,std(0x101820,.55,.48),0,.72,.19,.12,.3,.035);
+ const pole=new THREE.Mesh(new THREE.CylinderGeometry(.105,.19,7.25,12,3),std(0x34434d,.78,.3));pole.position.y=4.05;pole.castShadow=true;pole.receiveShadow=true;g.add(pole);
+ for(const y of [.55,1.05,6.9,7.2]){const ring=new THREE.Mesh(new THREE.TorusGeometry(y<2?.18:.12,.035,6,12),metal);ring.rotation.x=Math.PI/2;ring.position.y=y;g.add(ring);}
+ addBox(g,metal,.88,7.57,0,1.95,.13,.14,true);
+ // Slim service cable and a recessed LED luminaire with diffuser and heat sink ribs.
+ addBox(g,std(0x202c35,.7,.4),1.57,7.43,0,.55,.28,.76,true);
+ addBox(g,std(0x71838a,.68,.28),1.72,7.38,0,.78,.055,.64);
+ const bulb=new THREE.Mesh(new THREE.BoxGeometry(.78,.045,.58),new THREE.MeshBasicMaterial({color:0xe3fbff}));bulb.position.set(1.72,7.34,0);g.add(bulb);
+ for(let i=0;i<5;i++)addBox(g,std(0x66747b,.8,.32),1.35+i*.13,7.57,-.34,.035,.035,.1);
+ const halo=new THREE.Mesh(new THREE.SphereGeometry(.42,12,8),new THREE.MeshBasicMaterial({color:0xffd69a,transparent:true,opacity:.12,depthWrite:false}));halo.position.copy(bulb.position);g.add(halo);
+ g.userData.breakable=true;g.userData.broken=false;g.userData.propType='streetlamp';return g;
 }
 const streetPropMats={
  cabinet:std(0x26343d,.62,.38),dark:std(0x101820,.35,.62),steel:std(0x687780,.78,.3),
