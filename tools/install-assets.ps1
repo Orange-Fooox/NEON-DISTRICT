@@ -57,6 +57,67 @@ function Install-AmbientCgMaterial {
 Install-AmbientCgMaterial -AssetId 'Asphalt033' -OutputPrefix 'asphalt'
 Install-AmbientCgMaterial -AssetId 'Concrete049' -OutputPrefix 'concrete'
 
+function Install-PolyHavenModel {
+    param([string]$AssetId, [string]$TargetDirectory)
+    try {
+        $headers = @{ 'User-Agent' = 'NEON-DISTRICT/0.31.0 (asset installer; https://github.com/Orange-Fooox/NEON-DISTRICT)' }
+        Write-Host "[API] Resolving Poly Haven model $AssetId (CC0)..."
+        $files = Invoke-RestMethod -Uri "https://api.polyhaven.com/files/$AssetId" -Headers $headers
+        $model = $files.modelFiles.gltf.'2k'.gltf
+        if (-not $model) { $model = $files.modelFiles.gltf.'1k'.gltf }
+        if (-not $model -or -not $model.url) { throw 'No downloadable glTF entry was returned by the API.' }
+        New-Item -ItemType Directory -Force -Path $TargetDirectory | Out-Null
+        $mainFile = Join-Path $TargetDirectory 'scene.gltf'
+        if (-not (Test-Path $mainFile) -or (Get-Item $mainFile).Length -lt 100000) {
+            Write-Host '[DOWNLOAD] Poly Haven modular urban apartments facade glTF...'
+            Invoke-WebRequest -Uri $model.url -OutFile $mainFile -UseBasicParsing
+        }
+        if ($model.include) {
+            foreach ($dependency in $model.include.PSObject.Properties) {
+                $relative = [System.Uri]::UnescapeDataString($dependency.Name.Replace('/', '\'))
+                $destination = [System.IO.Path]::GetFullPath((Join-Path $TargetDirectory $relative))
+                $root = [System.IO.Path]::GetFullPath($TargetDirectory)
+                if (-not $destination.StartsWith($root, [System.StringComparison]::OrdinalIgnoreCase)) {
+                    throw "Unsafe asset dependency path: $($dependency.Name)"
+                }
+                if (-not (Test-Path $destination) -or (Get-Item $destination).Length -lt 1000) {
+                    New-Item -ItemType Directory -Force -Path (Split-Path -Parent $destination) | Out-Null
+                    Invoke-WebRequest -Uri $dependency.Value.url -OutFile $destination -UseBasicParsing
+                }
+            }
+        }
+        if ((Get-Item $mainFile).Length -lt 100000) { throw 'The glTF main file is unexpectedly small.' }
+        Write-Host '[OK] Poly Haven city facade and its PBR dependencies installed.'
+    }
+    catch {
+        Write-Warning "Could not install Poly Haven city facade. City buildings will be hidden instead of using generated facades. $($_.Exception.Message)"
+    }
+}
+
+function Install-PolyHavenNightHdri {
+    param([string]$AssetId, [string]$TargetFile)
+    if (Test-Path $TargetFile) { Write-Host '[OK] 4K night HDRI already installed.'; return }
+    try {
+        $headers = @{ 'User-Agent' = 'NEON-DISTRICT/0.31.0 (asset installer; https://github.com/Orange-Fooox/NEON-DISTRICT)' }
+        Write-Host "[API] Resolving Poly Haven night HDRI $AssetId (CC0)..."
+        $files = Invoke-RestMethod -Uri "https://api.polyhaven.com/files/$AssetId" -Headers $headers
+        $hdri = $files.hdriFiles.hdri.'4k'.hdr
+        if (-not $hdri) { $hdri = $files.hdriFiles.hdri.'2k'.hdr }
+        if (-not $hdri -or -not $hdri.url) { throw 'No HDRI download was returned by the API.' }
+        New-Item -ItemType Directory -Force -Path (Split-Path -Parent $TargetFile) | Out-Null
+        Invoke-WebRequest -Uri $hdri.url -OutFile $TargetFile -UseBasicParsing
+        if ((Get-Item $TargetFile).Length -lt 1000000) { throw 'The downloaded HDRI is unexpectedly small.' }
+        Write-Host '[OK] Real night-city HDRI installed.'
+    }
+    catch {
+        if (Test-Path $TargetFile) { Remove-Item $TargetFile -Force -ErrorAction SilentlyContinue }
+        Write-Warning "Could not install the night HDRI. Bundled HDRI will be used. $($_.Exception.Message)"
+    }
+}
+
+Install-PolyHavenModel -AssetId 'modular_urban_apartments_facade' -TargetDirectory (Join-Path $projectRoot 'assets\city\facade')
+Install-PolyHavenNightHdri -AssetId 'modern_buildings_night' -TargetFile (Join-Path $projectRoot 'assets\hdr\modern_buildings_night_4k.hdr')
+
 $musicFile = Join-Path $audio 'darkness_road_climax_remake_bpm180.mp3'
 if (Test-Path $musicFile) {
     Write-Host '[OK] CC0 racing soundtrack already installed.'
@@ -74,5 +135,5 @@ else {
     }
 }
 
-Write-Host '[DONE] Optional game assets are ready.'
+Write-Host '[DONE] PBR materials, imported city architecture, night HDRI and soundtrack installation have completed or reported warnings.'
 exit 0

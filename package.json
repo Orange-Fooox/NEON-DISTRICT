@@ -1,9 +1,9 @@
 {
   "name": "neon-district",
-  "version": "0.30.0",
+  "version": "0.31.0",
   "private": true,
   "type": "module",
-  "description": "Three.js night racing game with tire-force handling, OBB vehicle collisions, deformable damageable cars, detachable body parts and a streamed open city.",
+  "description": "Three.js night racing game with imported CC0 Poly Haven city architecture, a real 4K night-city HDRI, scanned PBR surfaces, deformable vehicles and a streamed open-world district.",
   "scripts": {
     "serve": "python -m http.server 8000",
     "check": "node --check src/main.js"

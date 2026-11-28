@@ -24,3 +24,13 @@ Three.js подключается с jsDelivr во время запуска.
 | assets/audio/darkness_road_climax_remake_bpm180.mp3 | Darkness Road Climax Remake, 180 BPM, loopable racing techno | [MintoDog — OpenGameArt](https://opengameart.org/content/darkness-roadremeke), CC0 |
 
 Сканированные PBR-карты и MP3 автоматически устанавливаются скриптом tools/install-assets.ps1 при запуске start.bat. Сами файлы не хранятся в Git-репозитории; они скачиваются с исходных страниц авторов и ambientCG.
+
+
+## Городская архитектура и ночное окружение 0.31.0
+
+| Файл | Материал | Источник и условия |
+|---|---|---|
+| assets/city/facade/scene.gltf и зависимости | Modular Urban Apartments Facade, около 118k triangles, PBR GLTF | [Poly Haven — Modular Urban Apartments Facade](https://polyhaven.com/a/modular_urban_apartments_facade), автор James Ray Cock, CC0 1.0 |
+| assets/hdr/modern_buildings_night_4k.hdr | Modern Buildings Night, 4K HDRI ночного Берлина | [Poly Haven — Modern Buildings Night](https://polyhaven.com/a/modern_buildings_night), автор Greg Zaal, CC0 1.0 |
+
+Загрузки разрешаются через официальный [Poly Haven API](https://polyhaven.com/our-api) с уникальным User-Agent. В меню отображается отметка Powered by Poly Haven согласно условиям API.
