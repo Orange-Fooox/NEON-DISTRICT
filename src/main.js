@@ -451,12 +451,13 @@ function deformVehicleBody(vehicle){
 function deformPlayerBody(){deformVehicleBody(player);}
 function detachVehiclePart(vehicle,part,impactDirection,severity){
  if(part.detached||!part.mesh.parent)return;
- const mesh=part.mesh;mesh.updateWorldMatrix(true,false);
+ const mesh=part.mesh,parent=mesh.parent;mesh.updateWorldMatrix(true,false);
+ const localPosition=mesh.position.clone(),localQuaternion=mesh.quaternion.clone(),localScale=mesh.scale.clone(),originalMaterial=mesh.material;
  if(Array.isArray(mesh.material))mesh.material=mesh.material.map(m=>m.clone());else if(mesh.material)mesh.material=mesh.material.clone();
  const inherited=vehicle===player?playerVelocity.clone():vehicle.userData.velocity.clone();
  scene.attach(mesh);
  const velocity=inherited.addScaledVector(impactDirection,2.2+severity*4.4);velocity.y+=2.4+severity*2.5;
- detachedVehicleParts.push({mesh,velocity,angular:V3((Math.random()-.5)*7,(Math.random()-.5)*8,(Math.random()-.5)*7),life:16+Math.random()*5});
+ detachedVehicleParts.push({mesh,parent,localPosition,localQuaternion,localScale,originalMaterial,panel:part.panel,damagePart:part,velocity,angular:V3((Math.random()-.5)*7,(Math.random()-.5)*8,(Math.random()-.5)*7),life:16+Math.random()*5,expired:false});
  part.detached=true;part.panel.detached=true;
 }
 function applyVehicleDamage(vehicle,amount=1,impactWorld=null,inwardWorld=null){
@@ -567,9 +568,9 @@ function randomRoadSpawn(car,minRadius=70,maxRadius=280){
  const angle=Math.random()*Math.PI*2,dist=minRadius+Math.random()*(maxRadius-minRadius),tx=state.x+Math.cos(angle)*dist,tz=state.z+Math.sin(angle)*dist,horizontal=Math.random()<.5;let x,z,yaw;
  if(horizontal){const line=Math.round(tz/BLOCK)*BLOCK;x=tx;z=line+(Math.random()<.5?-5:5);yaw=Math.random()<.5?Math.PI/2:-Math.PI/2;}
  else{const line=Math.round(tx/BLOCK)*BLOCK;x=line+(Math.random()<.5?-5:5);z=tz;yaw=Math.random()<.5?0:Math.PI;}
- car.position.set(x,0,z);car.rotation.y=yaw;car.userData.yaw=yaw;car.userData.speed=car.userData.kind==='rival'?105+Math.random()*45:42+Math.random()*48;car.userData.cruiseSpeed=car.userData.speed;car.userData.dir=forward(yaw);car.userData.turnCooldown=0;
+ car.position.set(x,0,z);car.rotation.y=yaw;car.userData.velocity?.set(0,0,0);car.userData.collisionVelocity?.set(0,0,0);car.userData.yaw=yaw;car.userData.speed=car.userData.kind==='rival'?105+Math.random()*45:42+Math.random()*48;car.userData.cruiseSpeed=car.userData.speed;car.userData.dir=forward(yaw);car.userData.turnCooldown=0;
 }
-function setPoliceSpawn(c,index){const f=forward(state.yaw),r=right(state.yaw);c.position.copy(player.position).addScaledVector(f,-48-index*13).addScaledVector(r,(index===0?-1:1)*5);c.position.y=0;c.userData.yaw=state.yaw;c.rotation.y=state.yaw;c.userData.speed=70;c.userData.hitCooldown=0;}
+function setPoliceSpawn(c,index){const f=forward(state.yaw),r=right(state.yaw);c.position.copy(player.position).addScaledVector(f,-48-index*13).addScaledVector(r,(index===0?-1:1)*5);c.position.y=0;c.userData.velocity?.set(0,0,0);c.userData.collisionVelocity?.set(0,0,0);c.userData.yaw=state.yaw;c.rotation.y=state.yaw;c.userData.speed=70;c.userData.hitCooldown=0;}
 traffic.forEach(c=>randomRoadSpawn(c,80,390));rivals.forEach(c=>randomRoadSpawn(c,110,190));police.forEach(setPoliceSpawn);
 const allTrafficVehicles=[...traffic,...rivals,...police];
 const trafficHeadlightPool=Array.from({length:8},()=>{const light=new THREE.SpotLight(0xb9eaff,0,48,Math.PI/10,.68,1.55);light.castShadow=false;scene.add(light,light.target);return light;});
@@ -741,11 +742,16 @@ function spawnDebris(position,color=0xffbd78){
 }
 function updateDebris(dt){for(let i=debris.length-1;i>=0;i--){const d=debris[i];d.life-=dt;d.v.y-=18*dt;d.mesh.position.addScaledVector(d.v,dt);d.mesh.rotation.x+=dt*7;d.mesh.rotation.z+=dt*5;if(d.mesh.position.y<.12){d.mesh.position.y=.12;d.v.y=Math.abs(d.v.y)*.28;d.v.x*=.72;d.v.z*=.72;}if(d.life<=0){scene.remove(d.mesh);d.mesh.geometry.dispose();d.mesh.material.dispose();debris.splice(i,1);}}}
 function updateDetachedVehicleParts(dt){
- for(let i=detachedVehicleParts.length-1;i>=0;i--){
-  const part=detachedVehicleParts[i];part.life-=dt;part.velocity.y-=13.5*dt;part.mesh.position.addScaledVector(part.velocity,dt);
+ for(const part of detachedVehicleParts){
+  if(part.expired)continue;
+  part.life-=dt;part.velocity.y-=13.5*dt;part.mesh.position.addScaledVector(part.velocity,dt);
   part.mesh.rotation.x+=part.angular.x*dt;part.mesh.rotation.y+=part.angular.y*dt;part.mesh.rotation.z+=part.angular.z*dt;
   if(part.mesh.position.y<.12){part.mesh.position.y=.12;part.velocity.y=Math.abs(part.velocity.y)*.2;part.velocity.x*=.72;part.velocity.z*=.72;part.angular.multiplyScalar(.7);}
-  if(part.life<=0){scene.remove(part.mesh);part.mesh.geometry?.dispose();if(Array.isArray(part.mesh.material))part.mesh.material.forEach(m=>m.dispose());else part.mesh.material?.dispose();detachedVehicleParts.splice(i,1);}
+  if(part.life<=0){
+   scene.remove(part.mesh);
+   if(Array.isArray(part.mesh.material))part.mesh.material.forEach(m=>m.dispose());else part.mesh.material?.dispose();
+   part.mesh.material=part.originalMaterial;part.expired=true;
+  }
  }
 }
 function addSkidMarks(){
@@ -879,7 +885,18 @@ function updateHUD(){
 }
 function resetGame(){
  Object.assign(state,{mode:'countdown',speed:0,topSpeed:0,yaw:0,moveYaw:0,yawRate:0,x:0,z:0,nitro:100,driftScore:0,bestDrift:0,driftCombo:1,driftTime:0,driftBankTimer:0,heat:0,speedingTime:0,pursuit:false,chaseStarted:false,distance:0,countdown:3,toast:0,shake:0,damageCooldown:0});playerVelocity.set(0,0,0);
- timer.elapsed=0;setBrakeLights(player,false);for(const mark of skidMarks)scene.remove(mark);skidMarks.length=0;player.position.set(0,0,0);player.rotation.set(0,0,0);player.userData.damage=0;player.userData.damageImpacts.length=0;deformPlayerBody();damageRig.visible=false;dent.scale.set(1,1,1);crackedPane.visible=false;damageRig.children.slice(2).forEach(o=>o.visible=false);for(const vehicle of allTrafficVehicles){vehicle.userData.damage=0;vehicle.userData.damageImpacts=[];deformVehicleBody(vehicle);}for(let i=detachedVehicleParts.length-1;i>=0;i--){const part=detachedVehicleParts[i];scene.remove(part.mesh);part.mesh.geometry?.dispose();if(Array.isArray(part.mesh.material))part.mesh.material.forEach(m=>m.dispose());else part.mesh.material?.dispose();detachedVehicleParts.splice(i,1);}state.damageSmokeTimer=0;traffic.forEach(c=>randomRoadSpawn(c,90,340));rivals.forEach(c=>randomRoadSpawn(c,110,180));police.forEach(setPoliceSpawn);syncCity(true);syncRoadGrid(true);
+ timer.elapsed=0;setBrakeLights(player,false);for(const mark of skidMarks)scene.remove(mark);skidMarks.length=0;
+ // Reattach detached body panels before resetting damage, so the next run starts with a complete car mesh.
+ for(const part of detachedVehicleParts){
+  scene.remove(part.mesh);part.parent.add(part.mesh);part.mesh.position.copy(part.localPosition);part.mesh.quaternion.copy(part.localQuaternion);part.mesh.scale.copy(part.localScale);
+  if(part.panel)part.panel.detached=false;if(part.damagePart)part.damagePart.detached=false;
+  if(Array.isArray(part.mesh.material))part.mesh.material.forEach(m=>m.dispose());else if(part.mesh.material&&part.mesh.material!==part.originalMaterial)part.mesh.material.dispose();
+  part.mesh.material=part.originalMaterial;
+ }
+ detachedVehicleParts.length=0;
+ player.position.set(0,0,0);player.rotation.set(0,0,0);player.userData.damage=0;player.userData.damageImpacts.length=0;deformPlayerBody();damageRig.visible=false;dent.scale.set(1,1,1);crackedPane.visible=false;damageRig.children.slice(2).forEach(o=>o.visible=false);
+ for(const vehicle of allTrafficVehicles){vehicle.userData.damage=0;vehicle.userData.damageImpacts=[];deformVehicleBody(vehicle);}
+ state.damageSmokeTimer=0;traffic.forEach(c=>randomRoadSpawn(c,90,340));rivals.forEach(c=>randomRoadSpawn(c,110,180));police.forEach(setPoliceSpawn);syncCity(true);syncRoadGrid(true);
  $('start-screen').classList.add('hidden');$('finish-screen').classList.add('hidden');$('hud').classList.add('active');$('bottom-hud').classList.add('active');$('mini-map-wrap').classList.add('active');
  $('center-message').textContent='3';$('objective-title').textContent='ГОРОД ТВОЙ';$('objective-subtitle').textContent='Исследуй улицы. Уходи от копов. Найди соперников.';startAudio();
 }
