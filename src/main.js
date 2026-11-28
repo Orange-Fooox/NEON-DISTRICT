@@ -353,8 +353,8 @@ function prepareDamageableBody(vehicle,model){
  model.traverse(mesh=>{
   if(!mesh.isMesh||!mesh.geometry?.getAttribute('position')||/(wheel|tire|tyre|rim|glass|window|windshield)/i.test(mesh.name))return;
   mesh.geometry=mesh.geometry.clone();const pos=mesh.geometry.getAttribute('position'),rootBase=new Float32Array(pos.count*3),toRoot=invRoot.clone().multiply(mesh.matrixWorld),fromRoot=toRoot.clone().invert(),p=new THREE.Vector3();
-  for(let i=0;i<pos.count;i++){const k=i*3;base[k]=pos.getX(i);base[k+1]=pos.getY(i);base[k+2]=pos.getZ(i);p.set(base[k],base[k+1],base[k+2]).applyMatrix4(toRoot);rootBase[k]=p.x;rootBase[k+1]=p.y;rootBase[k+2]=p.z;}
-  panels.push({mesh,base,rootBase,fromRoot});
+  for(let i=0;i<pos.count;i++){const k=i*3;p.set(pos.getX(i),pos.getY(i),pos.getZ(i)).applyMatrix4(toRoot);rootBase[k]=p.x;rootBase[k+1]=p.y;rootBase[k+2]=p.z;}
+  panels.push({mesh,rootBase,fromRoot});
  });
  vehicle.userData.damagePanels=panels;
 }
@@ -596,4 +596,4 @@ function animate(){
 animate();
 window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);});
 window.NEON_DEBUG=()=>({mode:state.mode,speed:state.speed,x:state.x,z:state.z,heat:state.heat,pursuit:state.pursuit,drift:state.driftScore,blocks:cityBlocks.size,traffic:traffic.length,rivals:rivals.length,police:police.length,render:{width:renderer.domElement.width,height:renderer.domElement.height,pixelRatio:renderer.getPixelRatio(),maxAnisotropy:renderer.capabilities.getMaxAnisotropy(),webgl2:renderer.capabilities.isWebGL2,drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles}});
-console.info('NEON DISTRICT 0.22.0: native-resolution WebGL, SMAA, high-anisotropy materials, detailed wet-night surfaces and street-life props.');
+console.info('NEON DISTRICT 0.22.1: native-resolution WebGL, SMAA, high-anisotropy materials, detailed wet-night surfaces and street-life props.');
