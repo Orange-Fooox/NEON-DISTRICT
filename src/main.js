@@ -416,12 +416,13 @@ function addPlayerBrakeHardware(vehicle,wheels){
   const depth=Math.max(.008,dims[axis]*.28);
   const orient=new THREE.Euler();
   if(axis===0)orient.z=Math.PI/2;else if(axis===2)orient.x=Math.PI/2;
-  const face=(wheel.position.x<0?-1:1),offset=dims[axis]*.22*face;
+  const face=wheel.userData.vehicleSide||1,offset=dims[axis]*.22*face;
   const rotor=new THREE.Mesh(new THREE.CylinderGeometry(radius,radius,depth,32,1),rotorMat);
   rotor.rotation.copy(orient);rotor.position.copy(center);rotor.position.setComponent(axis,rotor.position.getComponent(axis)+offset);
   rotor.castShadow=false;rotor.receiveShadow=true;wheel.add(rotor);
-  const ring=new THREE.Mesh(new THREE.TorusGeometry(radius*.82,Math.max(.006,radius*.025),6,28),ringMat);
-  ring.rotation.copy(orient);ring.position.copy(rotor.position);wheel.add(ring);
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(radius*.82,Math.max(.006,radius*.025),6,28),ringMat),ringOrient=new THREE.Euler();
+  if(axis===0)ringOrient.y=Math.PI/2;else if(axis===1)ringOrient.x=Math.PI/2;
+  ring.rotation.copy(ringOrient);ring.position.copy(rotor.position);wheel.add(ring);
   const bolts=new THREE.InstancedMesh(new THREE.SphereGeometry(Math.max(.009,radius*.035),8,6),boltMat,6),dummy=new THREE.Object3D();
   for(let i=0;i<6;i++){
    const a=i/6*Math.PI*2,point=center.clone();
@@ -435,7 +436,7 @@ function addPlayerBrakeHardware(vehicle,wheels){
  }
 }
 function attachModel(vehicle,key,target=4.9){
- const t=templates[key];if(!t)return;const model=normalizeVehicleModel(t.model,target);vehicle.remove(vehicle.userData.placeholder);vehicle.add(model);vehicle.userData.model=model;vehicle.updateMatrixWorld(true);const wheels=[];model.traverse(o=>{if(o.isMesh&&/(wheel|tire|tyre|rim)/i.test(o.name)){const local=vehicle.worldToLocal(o.getWorldPosition(V3()));o.userData.steerBaseY=o.rotation.y;o.userData.steerable=local.z<-.12;wheels.push(o);}});vehicle.userData.wheels=wheels;
+ const t=templates[key];if(!t)return;const model=normalizeVehicleModel(t.model,target);vehicle.remove(vehicle.userData.placeholder);vehicle.add(model);vehicle.userData.model=model;vehicle.updateMatrixWorld(true);const wheels=[];model.traverse(o=>{if(o.isMesh&&/(wheel|tire|tyre|rim)/i.test(o.name)){const local=vehicle.worldToLocal(o.getWorldPosition(V3()));o.userData.vehicleSide=local.x<0?-1:1;o.userData.steerBaseY=o.rotation.y;o.userData.steerable=local.z<-.12;wheels.push(o);}});vehicle.userData.wheels=wheels;
  if(vehicle.userData.kind==='player'){addPlayerBrakeHardware(vehicle,wheels);prepareDamageableBody(vehicle,model);}if(vehicle.userData.kind==='player'&&vehicle.userData.damage>0)deformPlayerBody();
 }
 function enhanceVehicleMaterial(material,cache){
