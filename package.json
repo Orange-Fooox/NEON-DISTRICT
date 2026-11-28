@@ -1,9 +1,9 @@
 {
   "name": "neon-district",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "private": true,
   "type": "module",
-  "description": "Night street racing prototype with detailed procedural neon architecture, weathered sidewalks, wet asphalt, rival collisions and police pursuit",
+  "description": "Night street racing prototype with street-life props, rain canopies, detailed procedural neon architecture, weathered sidewalks, wet asphalt, rival collisions and police pursuit",
   "scripts": {
     "serve": "python -m http.server 8000",
     "check": "node --check src/main.js"
