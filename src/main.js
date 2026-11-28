@@ -348,7 +348,7 @@ function makeVehicle(kind='civilian',color=0x0d7482){
  return root;
 }
 function attachModel(vehicle,key,target=4.9){
- const t=templates[key];if(!t)return;const model=normalizeVehicleModel(t.model,target);vehicle.remove(vehicle.userData.placeholder);vehicle.add(model);vehicle.userData.model=model;vehicle.userData.wheels=[];
+ const t=templates[key];if(!t)return;const model=normalizeVehicleModel(t.model,target),wheels=[];model.traverse(o=>{if(o.isMesh&&/(wheel|tire|tyre|rim)/i.test(o.name))wheels.push(o);});vehicle.remove(vehicle.userData.placeholder);vehicle.add(model);vehicle.userData.model=model;vehicle.userData.wheels=wheels;
 }
 function loadModel(key,path){return loader.loadAsync(path).then(g=>{g.scene.traverse(o=>{if(!o.isMesh)return;o.castShadow=true;o.receiveShadow=true;const mats=Array.isArray(o.material)?o.material:[o.material];for(const m of mats){if(!m)continue;if('envMapIntensity'in m)m.envMapIntensity=1.25;if(m.isMeshStandardMaterial||m.isMeshPhysicalMaterial){m.roughness=Math.min(m.roughness??.6,.72);if(m.metalness!==undefined)m.metalness=Math.max(m.metalness,.12);if(m.isMeshPhysicalMaterial){m.clearcoat=Math.max(m.clearcoat||0,.72);m.clearcoatRoughness=Math.min(m.clearcoatRoughness??.25,.2);}}m.needsUpdate=true;}});templates[key]={model:g.scene,animations:g.animations||[]};return templates[key];}).catch(e=>{console.warn('Model load failed:',key,e);return null;});}
 const player=makeVehicle('player',0x0b8ba0);scene.add(player);player.position.set(0,0,0);
@@ -393,8 +393,9 @@ function updateTrafficHeadlights(){
   light.intensity=clamp(25-entry.d*.12,9,25);light.distance=48;
  });
 }
+function spinVehicleWheels(car,dt){const rate=(car.userData.speed||0)/3.6*dt*.22;for(const wheel of car.userData.wheels||[])wheel.rotation.x+=rate;}
 function updateRoadTraffic(car,dt){
- const d=car.userData.dir||forward(car.rotation.y);car.position.addScaledVector(d,car.userData.speed/3.6*dt);
+ const d=car.userData.dir||forward(car.rotation.y);car.position.addScaledVector(d,car.userData.speed/3.6*dt);spinVehicleWheels(car,dt);
  const alongX=Math.abs(d.x)>.5,axis=alongX?car.position.x:car.position.z,nearest=Math.round(axis/BLOCK)*BLOCK;
  if(Math.abs(axis-nearest)<1.4&&car.userData.turnCooldown<=0&&Math.random()<dt*.7){
   const turn=Math.random()<.5?Math.PI/2:-Math.PI/2,yaw=car.rotation.y+turn;car.userData.yaw=yaw;car.rotation.y=yaw;car.userData.dir=forward(yaw);const lane=(Math.random()<.5?-1:1)*5;
@@ -410,7 +411,7 @@ function updateRivals(dt){
   const phase=timer.elapsed*.26+i*1.6,offset=(i-2)*7+Math.sin(phase)*5,lead=20+(i%3)*14+Math.cos(phase*.8)*5;
   const target=player.position.clone().addScaledVector(f,lead).addScaledVector(r,offset),dx=target.x-c.position.x,dz=target.z-c.position.z,desired=headingTo(dx,dz);
   c.userData.yaw=smoothAngle(c.userData.yaw??c.rotation.y,desired,1-Math.exp(-dt*1.8));c.rotation.y=c.userData.yaw;
-  c.userData.speed=damp(c.userData.speed,128+(i%3)*12+(state.heat>1?12:0),1.4,dt);c.position.addScaledVector(forward(c.userData.yaw),c.userData.speed/3.6*dt);
+  c.userData.speed=damp(c.userData.speed,128+(i%3)*12+(state.heat>1?12:0),1.4,dt);c.position.addScaledVector(forward(c.userData.yaw),c.userData.speed/3.6*dt);spinVehicleWheels(c,dt);
   if(Math.hypot(dx,dz)>280)randomRoadSpawn(c,60,130);
   c.children.forEach(ch=>{if(ch.isSprite)ch.position.y=3.7+Math.sin(timer.elapsed*3+i)*.1;});
  });
@@ -428,7 +429,7 @@ function updatePolice(dt){
   const f=forward(state.yaw),r=right(state.yaw),target=player.position.clone().addScaledVector(f,-11-i*6).addScaledVector(r,i===0?-5:5);
   const dx=target.x-c.position.x,dz=target.z-c.position.z,dist=Math.hypot(dx,dz),desired=headingTo(dx,dz);
   c.userData.yaw=smoothAngle(c.userData.yaw??state.yaw,desired,1-Math.exp(-dt*2));c.rotation.y=c.userData.yaw;
-  c.userData.speed=damp(c.userData.speed,clamp(state.speed+42+state.heat*8,115,235),1.15,dt);c.position.addScaledVector(forward(c.userData.yaw),c.userData.speed/3.6*dt);
+  c.userData.speed=damp(c.userData.speed,clamp(state.speed+42+state.heat*8,115,235),1.15,dt);c.position.addScaledVector(forward(c.userData.yaw),c.userData.speed/3.6*dt);spinVehicleWheels(c,dt);
   if(dist>190){setPoliceSpawn(c,i);c.userData.speed=Math.max(95,state.speed+15);}
   c.userData.hitCooldown=Math.max(0,(c.userData.hitCooldown||0)-dt);
   if(dist<7&&state.speed>35&&c.userData.hitCooldown<=0){state.speed*=.84;state.yaw+=i===0?-.12:.12;state.shake=.3;c.userData.hitCooldown=1.25;showToast('ПАТРУЛЬ ПРИЖИМАЕТ // УХОДИ!');}
