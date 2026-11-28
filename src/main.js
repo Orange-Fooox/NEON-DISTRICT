@@ -421,7 +421,7 @@ function randomRoadSpawn(car,minRadius=70,maxRadius=280){
  const angle=Math.random()*Math.PI*2,dist=minRadius+Math.random()*(maxRadius-minRadius),tx=state.x+Math.cos(angle)*dist,tz=state.z+Math.sin(angle)*dist,horizontal=Math.random()<.5;let x,z,yaw;
  if(horizontal){const line=Math.round(tz/BLOCK)*BLOCK;x=tx;z=line+(Math.random()<.5?-5:5);yaw=Math.random()<.5?Math.PI/2:-Math.PI/2;}
  else{const line=Math.round(tx/BLOCK)*BLOCK;x=line+(Math.random()<.5?-5:5);z=tz;yaw=Math.random()<.5?0:Math.PI;}
- car.position.set(x,0,z);car.rotation.y=yaw;car.userData.yaw=yaw;car.userData.speed=car.userData.kind==='rival'?105+Math.random()*45:42+Math.random()*48;car.userData.dir=forward(yaw);car.userData.turnCooldown=0;
+ car.position.set(x,0,z);car.rotation.y=yaw;car.userData.yaw=yaw;car.userData.speed=car.userData.kind==='rival'?105+Math.random()*45:42+Math.random()*48;car.userData.cruiseSpeed=car.userData.speed;car.userData.dir=forward(yaw);car.userData.turnCooldown=0;
 }
 function setPoliceSpawn(c,index){const f=forward(state.yaw),r=right(state.yaw);c.position.copy(player.position).addScaledVector(f,-48-index*13).addScaledVector(r,(index===0?-1:1)*5);c.position.y=0;c.userData.yaw=state.yaw;c.rotation.y=state.yaw;c.userData.speed=70;c.userData.hitCooldown=0;}
 traffic.forEach(c=>randomRoadSpawn(c,80,390));rivals.forEach(c=>randomRoadSpawn(c,110,190));police.forEach(setPoliceSpawn);
@@ -440,7 +440,18 @@ function spinVehicleWheels(car,dt){const rate=(car.userData.speed||0)/3.6*dt*.22
 function animateVehicleBody(car,dt,steer=0,brake=0,throttle=0){const pitchTarget=brake>0?-.042:throttle>0?.018:0;car.userData.bodyPitch=damp(car.userData.bodyPitch||0,pitchTarget,7,dt);car.userData.bodyRoll=damp(car.userData.bodyRoll||0,-steer*.16,5.5,dt);car.rotation.x=car.userData.bodyPitch;car.rotation.z=car.userData.bodyRoll;const speed=car===player?state.speed:(car.userData.speed||0);car.position.y=.012+Math.sin(timer.elapsed*4+car.position.x*.02)*Math.min(.012,speed/1200);}
 function steerVehicleWheels(car,angle=0){for(const wheel of car.userData.wheels||[])if(wheel.userData.steerable)wheel.rotation.y=wheel.userData.steerBaseY+angle;}
 function updateRoadTraffic(car,dt){
- const d=car.userData.dir||forward(car.rotation.y);car.position.addScaledVector(d,car.userData.speed/3.6*dt);spinVehicleWheels(car,dt);
+ const d=car.userData.dir||forward(car.rotation.y);
+ // Basic forward-collision awareness: traffic eases off when a vehicle occupies its lane.
+ let targetSpeed=car.userData.cruiseSpeed||car.userData.speed||55,nearestGap=Infinity;
+ for(const other of allTrafficVehicles){
+  if(other===car)continue;
+  const dx=other.position.x-car.position.x,dz=other.position.z-car.position.z,ahead=dx*d.x+dz*d.z,lateral=Math.abs(dx*d.z-dz*d.x);
+  if(ahead>0&&ahead<18&&lateral<2.65)nearestGap=Math.min(nearestGap,ahead);
+ }
+ if(nearestGap<14)targetSpeed=Math.min(targetSpeed,Math.max(8,(nearestGap-2.8)*6.2));
+ car.userData.speed=damp(car.userData.speed,targetSpeed,nearestGap<14?5.5:1.1,dt);
+ setBrakeLights(car,nearestGap<9&&car.userData.speed>targetSpeed+2);
+ car.position.addScaledVector(d,car.userData.speed/3.6*dt);spinVehicleWheels(car,dt);
  car.userData.steerReturn=Math.max(0,(car.userData.steerReturn||0)-dt);if(car.userData.steerReturn<=0)car.userData.steerAngle=damp(car.userData.steerAngle||0,0,7,dt);
  const alongX=Math.abs(d.x)>.5,axis=alongX?car.position.x:car.position.z,nearest=Math.round(axis/BLOCK)*BLOCK;
  if(Math.abs(axis-nearest)<1.4&&car.userData.turnCooldown<=0&&Math.random()<dt*.7){
@@ -597,4 +608,4 @@ function animate(){
 animate();
 window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);});
 window.NEON_DEBUG=()=>({mode:state.mode,speed:state.speed,x:state.x,z:state.z,heat:state.heat,pursuit:state.pursuit,drift:state.driftScore,blocks:cityBlocks.size,traffic:traffic.length,rivals:rivals.length,police:police.length,render:{width:renderer.domElement.width,height:renderer.domElement.height,pixelRatio:renderer.getPixelRatio(),maxAnisotropy:renderer.capabilities.getMaxAnisotropy(),webgl2:renderer.capabilities.isWebGL2,drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles}});
-console.info('NEON DISTRICT 0.23.0: native-resolution WebGL, SMAA, high-anisotropy materials, detailed wet-night surfaces and street-life props.');
+console.info('NEON DISTRICT 0.24.0: lane-aware traffic braking, native-resolution WebGL, SMAA and detailed wet-night surfaces.');
