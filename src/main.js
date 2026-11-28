@@ -15,7 +15,7 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));renderer.setSize(
 // Native-resolution WebGL pipeline: no intentional low-resolution scaling, restrained bloom, edge-aware SMAA and explicit output transform.
 const composer=new EffectComposer(renderer);composer.addPass(new RenderPass(scene,camera));composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.18,.2,.82));composer.addPass(new SMAAPass(Math.floor(innerWidth*renderer.getPixelRatio()),Math.floor(innerHeight*renderer.getPixelRatio())));composer.addPass(new OutputPass());
 const clock=new THREE.Clock(),keys=Object.create(null),loader=new GLTFLoader(),templates={};
-const traffic=[],rivals=[],police=[],smoke=[],cityBlocks=new Map(),roadRows=[],roadColumns=[];
+const traffic=[],rivals=[],police=[],smoke=[],trafficSignals=[],cityBlocks=new Map(),roadRows=[],roadColumns=[];
 const timer={elapsed:0};
 const debris=[];
 const skidMarks=[];const skidGeo=new THREE.PlaneGeometry(.19,.72);const skidMat=new THREE.MeshBasicMaterial({color:0x080b0e,transparent:true,opacity:.48,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2});
@@ -261,14 +261,14 @@ function buildBlock(ix,iz){
  const shopfront=new THREE.Group();addBox(shopfront,std(0x102632,.55,.12,0x12313a,.25),0,1.8,0,4.2,3.6,.12,true);for(const x of [-2.1,0,2.1])addBox(shopfront,metal,x,1.8,.09,.09,3.8,.2,true);shopfront.position.set(44,0,0);shopfront.userData.breakable=true;shopfront.userData.broken=false;shopfront.userData.propType='glass';root.add(shopfront);
  // Breakable roadside props: traffic sign, signal head and protective bollards.
  const sign=new THREE.Group();addBox(sign,std(0x697985,.72,.28),0,1.45,0,.13,2.9,.13,true);addBox(sign,std(0x263e50,.65,.3,0x0b2430,.2),0,3.05,0,1.05,.82,.16,true);addBox(sign,std(0xdce5e8,.3,.55,0x163f54,.25),0,3.05,.1,.78,.56,.035,true);sign.position.set(43,0,-43);sign.userData.breakable=true;sign.userData.broken=false;sign.userData.propType='sign';root.add(sign);
- const signal=new THREE.Group();addBox(signal,metal,0,2.3,0,.16,4.6,.16,true);addBox(signal,std(0x12191e,.45,.28),0,4.15,0,.48,1.35,.42,true);for(let n=0;n<3;n++){const bulb=new THREE.Mesh(new THREE.SphereGeometry(.13,10,8),new THREE.MeshBasicMaterial({color:[0xff3737,0xffc33b,0x3cff87][n]}));bulb.position.set(0,4.55-n*.4,.22);signal.add(bulb);}signal.position.set(-43,0,43);signal.userData.breakable=true;signal.userData.broken=false;signal.userData.propType='signal';root.add(signal);
+ const signal=new THREE.Group();addBox(signal,metal,0,2.3,0,.16,4.6,.16,true);addBox(signal,std(0x12191e,.45,.28),0,4.15,0,.48,1.35,.42,true);signal.userData.bulbs=[];signal.userData.phase=seeded(seed,67)*12;signal.userData.activeIndex=-1;for(let n=0;n<3;n++){const bulb=new THREE.Mesh(new THREE.SphereGeometry(.13,12,10),new THREE.MeshBasicMaterial({color:0x101820}));bulb.position.set(0,4.55-n*.4,.22);bulb.userData.signalColor=[0xff3737,0xffc33b,0x3cff87][n];signal.userData.bulbs.push(bulb);signal.add(bulb);}signal.position.set(-43,0,43);signal.userData.breakable=true;signal.userData.broken=false;signal.userData.propType='signal';root.add(signal);trafficSignals.push(signal);
  for(const side of [-1,1])for(let n=0;n<3;n++){const bollard=addBox(root,std(0x26333c,.72,.3,0xffb52e,.45),side*37,.65,20+n*2,.28,1.3,.28,true);bollard.userData.breakable=true;bollard.userData.broken=false;bollard.userData.propType='bollard';}
  root.position.set((ix+.5)*BLOCK,0,(iz+.5)*BLOCK);root.userData.key=ix+','+iz;return root;
 }
 function syncCity(force=false){
  const cx=Math.floor(state.x/BLOCK),cz=Math.floor(state.z/BLOCK),chunk=cx+','+cz;if(!force&&chunk===state.lastChunk)return;state.lastChunk=chunk;const wanted=new Set();
  for(let x=cx-CITY_RADIUS;x<=cx+CITY_RADIUS;x++)for(let z=cz-CITY_RADIUS;z<=cz+CITY_RADIUS;z++){const key=x+','+z;wanted.add(key);if(!cityBlocks.has(key)){const b=buildBlock(x,z);cityBlocks.set(key,b);scene.add(b);}}
- for(const [key,b] of cityBlocks){if(!wanted.has(key)){scene.remove(b);cityBlocks.delete(key);}}
+ for(const [key,b] of cityBlocks){if(!wanted.has(key)){for(let i=trafficSignals.length-1;i>=0;i--)if(trafficSignals[i].parent===b)trafficSignals.splice(i,1);scene.remove(b);cityBlocks.delete(key);}}
 }
 function syncRoadGrid(force=false){
  const cx=Math.floor(state.x/BLOCK),cz=Math.floor(state.z/BLOCK),token=cx+','+cz;if(!force&&token===state.roadChunk)return;state.roadChunk=token;const range=CITY_RADIUS+1;
@@ -450,6 +450,13 @@ function updatePlayer(dt){
  if(state.speed>42)rivals.forEach((c,i)=>{const dist=c.position.distanceTo(player.position);c.userData.playerHitCooldown=Math.max(0,(c.userData.playerHitCooldown||0)-dt);if(dist<4.4&&c.userData.playerHitCooldown<=0){state.speed*=.76;c.userData.speed=Math.max(55,(c.userData.speed||110)*.82);c.position.addScaledVector(forward(c.rotation.y),9);c.userData.playerHitCooldown=1.8;applyCarDamage(.8);state.heat=Math.min(5,state.heat+.22);spawnDebris(player.position.clone().add(forward(state.yaw).multiplyScalar(-1.8)),0xffb64a);showToast('УДАР С СОПЕРНИКОМ // '+(i+1));}});
  syncCity();syncRoadGrid();
 }
+function updateTrafficSignals(){
+ for(let i=trafficSignals.length-1;i>=0;i--){
+  const signal=trafficSignals[i];if(!signal.parent){trafficSignals.splice(i,1);continue;}
+  const phase=(timer.elapsed+signal.userData.phase)%12,active=phase<5?2:phase<6?1:0;
+  if(active!==signal.userData.activeIndex){signal.userData.activeIndex=active;signal.userData.bulbs.forEach((bulb,index)=>bulb.material.color.setHex(index===active?bulb.userData.signalColor:0x101820));}
+ }
+}
 function updateMinimap(){
  const c=$('mini-map'),ctx=c.getContext('2d'),w=c.width,h=c.height,scale=1.15;ctx.clearRect(0,0,w,h);ctx.save();ctx.translate(w/2,h/2);ctx.fillStyle='rgba(4,10,16,.96)';ctx.fillRect(-w/2,-h/2,w,h);ctx.rotate(-state.yaw);
  ctx.strokeStyle='rgba(96,130,145,.65)';ctx.lineWidth=9;for(let i=-5;i<=5;i++){const g=i*BLOCK*scale;ctx.beginPath();ctx.moveTo(-w,g);ctx.lineTo(w,g);ctx.stroke();ctx.beginPath();ctx.moveTo(g,-h);ctx.lineTo(g,h);ctx.stroke();}
@@ -488,7 +495,7 @@ function animate(){
  if(state.mode==='countdown'){state.countdown-=dt;const n=Math.ceil(state.countdown);$('center-message').textContent=n>0?String(n):'ПОЕХАЛИ!';if(state.countdown<=-.45){state.mode='drive';$('center-message').textContent='';}}
  else if(state.mode==='drive'){timer.elapsed+=dt;updatePlayer(dt);updateRivals(dt);updatePolice(dt);traffic.forEach(c=>updateRoadTraffic(c,dt));updateHUD();updateMinimap();}
  else{player.rotation.y=Math.sin(performance.now()*.0003)*.025;}
- updateRain(dt);updatePuddles();updateSmoke(dt);updateDebris(dt);if(state.mode==='drive'&&player.userData.damage>=2){state.damageSmokeTimer=(state.damageSmokeTimer||0)-dt;if(state.damageSmokeTimer<=0){const p=player.position.clone().addScaledVector(forward(state.yaw),2.1);p.y=.72;addSmoke(p,V3(0,.15,0));state.damageSmokeTimer=.18;}}updateCamera(dt);updateAudio();
+ updateTrafficSignals();updateRain(dt);updatePuddles();updateSmoke(dt);updateDebris(dt);if(state.mode==='drive'&&player.userData.damage>=2){state.damageSmokeTimer=(state.damageSmokeTimer||0)-dt;if(state.damageSmokeTimer<=0){const p=player.position.clone().addScaledVector(forward(state.yaw),2.1);p.y=.72;addSmoke(p,V3(0,.15,0));state.damageSmokeTimer=.18;}}updateCamera(dt);updateAudio();
  if(state.toast>0){state.toast-=dt;if(state.toast<=0)$('toast').classList.remove('show');}
  composer.render();
 }
