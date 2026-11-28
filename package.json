@@ -1,6 +1,6 @@
 {
   "name": "neon-district",
-  "version": "0.22.0",
+  "version": "0.22.1",
   "private": true,
   "type": "module",
   "description": "Native-resolution WebGL night racing prototype with localized vehicle damage, enhanced PBR paint and glass, animated steering and dynamic traffic lighting",
