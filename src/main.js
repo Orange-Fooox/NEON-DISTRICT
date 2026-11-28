@@ -4,13 +4,16 @@ import { RGBELoader } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/
 import { EffectComposer } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { SMAAPass } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/SMAAPass.js';
+import { OutputPass } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/OutputPass.js';
 
 const $=id=>document.getElementById(id), BLOCK=130, ROAD=32, CITY_RADIUS=3;
 const scene=new THREE.Scene(); scene.background=new THREE.Color(0x080e18); scene.fog=new THREE.FogExp2(0x09121d,.00155);
 const camera=new THREE.PerspectiveCamera(61,innerWidth/innerHeight,.1,1800);camera.position.set(0,4.3,9);
 const renderer=new THREE.WebGLRenderer({canvas:$('scene'),antialias:true,powerPreference:'high-performance'});
-renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio||1,innerWidth<900?1.15:1.65));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=true;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.06;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.useLegacyLights=false;
-const composer=new EffectComposer(renderer);composer.addPass(new RenderPass(scene,camera));composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.34,.48,.28));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=true;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.useLegacyLights=false;renderer.setClearColor(0x080e18,1);
+// Native-resolution WebGL pipeline: no intentional low-resolution scaling, restrained bloom, edge-aware SMAA and explicit output transform.
+const composer=new EffectComposer(renderer);composer.addPass(new RenderPass(scene,camera));composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.18,.2,.82));composer.addPass(new SMAAPass(Math.floor(innerWidth*renderer.getPixelRatio()),Math.floor(innerHeight*renderer.getPixelRatio())));composer.addPass(new OutputPass());
 const clock=new THREE.Clock(),keys=Object.create(null),loader=new GLTFLoader(),templates={};
 const traffic=[],rivals=[],police=[],smoke=[],cityBlocks=new Map(),roadRows=[],roadColumns=[];
 const timer={elapsed:0};
@@ -25,16 +28,16 @@ const seeded=(a,b,c=0)=>{const n=Math.sin(a*127.1+b*311.7+c*74.7)*43758.5453;ret
 function std(color,metalness=0,roughness=.6,emissive=0x000000,emissiveIntensity=0){return new THREE.MeshStandardMaterial({color,metalness,roughness,emissive,emissiveIntensity});}
 const boxGeo=new THREE.BoxGeometry(1,1,1),metal=std(0x202c36,.82,.3),concrete=std(0x343c44,.12,.86),curbMat=std(0x777e82,.1,.72),cyan=std(0x4cecf4,.2,.24,0x25c7e0,3.5),glass=new THREE.MeshPhysicalMaterial({color:0x07131e,metalness:.4,roughness:.13,clearcoat:.7,clearcoatRoughness:.12});
 function addBox(parent,material,x,y,z,sx,sy,sz,cast=false){const o=new THREE.Mesh(boxGeo,material);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=cast;o.receiveShadow=true;parent.add(o);return o;}
-function texFromCanvas(c,rx=1,ry=1){const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);t.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),8);return t;}
+function texFromCanvas(c,rx=1,ry=1){const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);t.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),16);return t;}
 function makeSurfaceDetail(width,height,seed=1){
  const c=document.createElement('canvas');c.width=width;c.height=height;const x=c.getContext('2d');x.fillStyle='#888';x.fillRect(0,0,width,height);
  let n=seed;const rand=()=>{n=(n*1664525+1013904223)>>>0;return n/4294967296;};
  for(let i=0;i<38000;i++){const v=70+Math.floor(rand()*125);x.fillStyle='rgba('+v+','+v+','+v+','+(.08+rand()*.28)+')';x.fillRect(rand()*width,rand()*height,1+rand()*3,1+rand()*2);}
  for(let i=0;i<180;i++){const v=65+Math.floor(rand()*150);x.fillStyle='rgba('+v+','+v+','+v+','+(.04+rand()*.13)+')';x.beginPath();x.ellipse(rand()*width,rand()*height,4+rand()*34,1+rand()*8,rand()*3,0,Math.PI*2);x.fill();}
- const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(7,1);t.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),12);t.colorSpace=THREE.NoColorSpace;return t;
+ const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(7,1);t.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),16);t.colorSpace=THREE.NoColorSpace;return t;
 }
 function roadTexture(){
- const c=document.createElement('canvas');c.width=1024;c.height=512;const x=c.getContext('2d');x.fillStyle='#11171d';x.fillRect(0,0,1024,512);
+ const c=document.createElement('canvas');c.width=2048;c.height=1024;const x=c.getContext('2d');x.scale(2,2);x.fillStyle='#11171d';x.fillRect(0,0,1024,512);
  for(let i=0;i<22000;i++){const v=20+Math.random()*35;x.fillStyle='rgba('+v+','+(v+5)+','+(v+9)+','+(Math.random()*.22)+')';x.fillRect(Math.random()*1024,Math.random()*512,1+Math.random()*3,1+Math.random()*2);}
  for(let i=0;i<90;i++){x.fillStyle='rgba(66,112,129,'+(.02+Math.random()*.07)+')';x.beginPath();x.ellipse(Math.random()*1024,Math.random()*512,8+Math.random()*35,2+Math.random()*8,Math.random(),0,Math.PI*2);x.fill();}
  x.fillStyle='rgba(255,255,255,.54)';x.fillRect(0,104,1024,3);x.fillRect(0,405,1024,3);x.fillStyle='rgba(255,255,255,.62)';
@@ -49,7 +52,7 @@ const roadBump=makeSurfaceDetail(1024,512,914),roadRough=makeSurfaceDetail(1024,
 const roadMaterialH=new THREE.MeshPhysicalMaterial({map:roadTexH,bumpMap:roadBump,bumpScale:.075,roughnessMap:roadRough,color:0x9aa8b2,metalness:.08,roughness:.38,clearcoat:.62,clearcoatRoughness:.19,envMapIntensity:1.15});
 const roadMaterialV=new THREE.MeshPhysicalMaterial({map:roadTexV,bumpMap:roadBump,bumpScale:.075,roughnessMap:roadRough,color:0x9aa8b2,metalness:.08,roughness:.4,clearcoat:.58,clearcoatRoughness:.2,envMapIntensity:1.1});
 function makeSidewalkTexture(){
- const c=document.createElement('canvas');c.width=512;c.height=512;const x=c.getContext('2d');x.fillStyle='#62686a';x.fillRect(0,0,512,512);
+ const c=document.createElement('canvas');c.width=1024;c.height=1024;const x=c.getContext('2d');x.scale(2,2);x.fillStyle='#62686a';x.fillRect(0,0,512,512);
  for(let i=0;i<16000;i++){const v=65+Math.floor(Math.random()*65);x.fillStyle='rgba('+v+','+(v+2)+','+(v+3)+','+(.05+Math.random()*.18)+')';x.fillRect(Math.random()*512,Math.random()*512,1+Math.random()*3,1+Math.random()*3);}
  // Large cut-stone slabs, recessed joints, patched repairs and dark water staining.
  x.strokeStyle='rgba(8,14,18,.48)';x.lineWidth=5;for(let y=0;y<=512;y+=128){x.beginPath();x.moveTo(0,y);x.lineTo(512,y);x.stroke();}for(let row=0;row<4;row++)for(let col=0;col<4;col++){const ox=(row%2)*64;x.strokeStyle='rgba(170,180,178,.16)';x.lineWidth=2;x.strokeRect(col*128+ox+4,row*128+4,120,120);}
@@ -69,9 +72,9 @@ const sky=new THREE.Mesh(new THREE.SphereGeometry(900,32,24),new THREE.MeshBasic
 const starsGeo=new THREE.BufferGeometry(),stars=new Float32Array(550*3);for(let i=0;i<550;i++){stars[i*3]=(Math.random()-.5)*1600;stars[i*3+1]=120+Math.random()*250;stars[i*3+2]=(Math.random()-.5)*1600;}starsGeo.setAttribute('position',new THREE.BufferAttribute(stars,3));scene.add(new THREE.Points(starsGeo,new THREE.PointsMaterial({color:0x9fc0d8,size:.8,transparent:true,opacity:.28})));
 
 function makeFacade(seed){
- const c=document.createElement('canvas');c.width=512;c.height=1024;const x=c.getContext('2d');
+ const c=document.createElement('canvas');c.width=640;c.height=1280;const x=c.getContext('2d');x.scale(1.25,1.25);
  const bases=['#111923','#171f2a','#20242c','#101923','#25242a'];x.fillStyle=bases[Math.floor(seeded(seed,1)*bases.length)];x.fillRect(0,0,512,1024);
- const glow=document.createElement('canvas');glow.width=512;glow.height=1024;const g=glow.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,512,1024);
+ const glow=document.createElement('canvas');glow.width=640;glow.height=1280;const g=glow.getContext('2d');g.scale(1.25,1.25);g.fillStyle='#000';g.fillRect(0,0,512,1024);
  // Concrete facade panels, weathering and rain streaks give each generated tower a less synthetic surface.
  for(let row=0;row<16;row++){
   const y=row*64;x.fillStyle=row%2?'rgba(110,132,145,.055)':'rgba(0,0,0,.12)';x.fillRect(0,y,512,64);
@@ -100,7 +103,7 @@ function makeFacade(seed){
  x.fillStyle='rgba(150,180,195,.13)';for(let y=0;y<1024;y+=128)x.fillRect(0,y,512,2);
  return {color:texFromCanvas(c),emissive:texFromCanvas(glow)};
 }
-const facadeCache=Array.from({length:28},(_,i)=>makeFacade(i+1)),facadeDetailCache=Array.from({length:28},(_,i)=>makeSurfaceDetail(512,1024,700+i)),shopWords=['SPEED SHOP','NIGHT SHIFT','MIDNIGHT','TURBO LAB','DRIFT CLUB','GARAGE 09','NO LIMIT','CITY LIGHT'];
+const facadeCache=Array.from({length:20},(_,i)=>makeFacade(i+1)),facadeDetailCache=Array.from({length:20},(_,i)=>makeSurfaceDetail(512,1024,700+i)),shopWords=['SPEED SHOP','NIGHT SHIFT','MIDNIGHT','TURBO LAB','DRIFT CLUB','GARAGE 09','NO LIMIT','CITY LIGHT'];
 const neonCache=new Map();
 function makeNeon(text,color,w=8){
  const key=text+'|'+color;let map=neonCache.get(key);
@@ -434,6 +437,6 @@ function animate(){
  composer.render();
 }
 animate();
-window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio||1,innerWidth<900?1.15:1.65));composer.setSize(innerWidth,innerHeight);});
-window.NEON_DEBUG=()=>({mode:state.mode,speed:state.speed,x:state.x,z:state.z,heat:state.heat,pursuit:state.pursuit,drift:state.driftScore,blocks:cityBlocks.size,traffic:traffic.length,rivals:rivals.length,police:police.length});
-console.info('NEON DISTRICT 0.11.0: street-life props, rain canopies, detailed procedural facades, rival collisions and wet-night city rendering.');
+window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);});
+window.NEON_DEBUG=()=>({mode:state.mode,speed:state.speed,x:state.x,z:state.z,heat:state.heat,pursuit:state.pursuit,drift:state.driftScore,blocks:cityBlocks.size,traffic:traffic.length,rivals:rivals.length,police:police.length,render:{width:renderer.domElement.width,height:renderer.domElement.height,pixelRatio:renderer.getPixelRatio(),maxAnisotropy:renderer.capabilities.getMaxAnisotropy(),webgl2:renderer.capabilities.isWebGL2,drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles}});
+console.info('NEON DISTRICT 0.12.0: native-resolution WebGL, SMAA, high-anisotropy materials, detailed wet-night surfaces and street-life props.');
