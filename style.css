@@ -23,3 +23,16 @@ body:has(.hud.active) .speedometer{opacity:1;transform:translateY(0)}
 .bottom-hud{right:270px}
 @media(max-width:850px){.speedometer{width:128px;height:128px;right:5vw;bottom:88px}.speedo-face{border-width:5px}.speedo-value{font-size:23px}.speedo-unit{font-size:7px;top:77%}.speedo-redline{right:13px;top:16px;font-size:8px}.speedo-needle{top:22%;height:30%}.bottom-hud{right:5vw}}
 @media(max-height:650px){.speedometer{width:155px;height:155px}}
+
+/* Damage telemetry: understated instrument styling that remains legible over the moving scene. */
+.damage-readout{width:190px;margin-top:15px;padding:9px 11px 10px;background:linear-gradient(105deg,rgba(4,12,18,.76),rgba(9,19,28,.42));border-left:2px solid rgba(52,229,238,.72);backdrop-filter:blur(8px);box-shadow:0 8px 24px rgba(0,0,0,.16);transition:border-color .25s,background .25s}
+.damage-head{display:flex;align-items:center;justify-content:space-between;gap:12px;font:600 9px 'Rajdhani';letter-spacing:1.7px;color:#a9b8c0}
+.damage-head b{font:700 15px 'Barlow Condensed';letter-spacing:.7px;color:#baf5e5;font-variant-numeric:tabular-nums}
+.damage-track{height:4px;margin-top:8px;background:rgba(150,175,187,.2);overflow:hidden}
+.damage-track i{display:block;width:100%;height:100%;background:linear-gradient(90deg,#48e4d3,#c2f5d2);box-shadow:0 0 9px rgba(72,228,211,.45);transition:width .22s ease,background .22s}
+.damage-readout.damaged{border-left-color:#ff8b52;background:linear-gradient(105deg,rgba(32,12,10,.82),rgba(28,15,17,.5))}
+.damage-readout.damaged .damage-head b{color:#ff9a64}
+.damage-readout.damaged .damage-track i{background:linear-gradient(90deg,#ff5b48,#ffbd62);box-shadow:0 0 9px rgba(255,105,74,.45)}
+.damage-readout.damaged .damage-head span{color:#e3b6a8}
+@media(max-width:850px){.damage-readout{width:150px;margin-top:10px;padding:7px 8px}.damage-head{font-size:8px}.damage-head b{font-size:13px}}
+@media(max-height:650px){.damage-readout{margin-top:7px;padding:6px 9px}.damage-track{margin-top:5px}}

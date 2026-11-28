@@ -1,9 +1,9 @@
 {
   "name": "neon-district",
-  "version": "0.29.0",
+  "version": "0.30.0",
   "private": true,
   "type": "module",
-  "description": "Three.js night racing game with scanned 2K PBR surfaces, reverse gear, CC0 racing soundtrack, procedural open city and vehicle damage.",
+  "description": "Three.js night racing game with tire-force handling, OBB vehicle collisions, deformable damageable cars, detachable body parts and a streamed open city.",
   "scripts": {
     "serve": "python -m http.server 8000",
     "check": "node --check src/main.js"
