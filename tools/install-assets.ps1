@@ -43,7 +43,8 @@ function Install-AmbientCgMaterial {
         Write-Host "[OK] Installed $AssetId scanned PBR maps."
     }
     catch {
-        Write-Warning "Could not install $AssetId PBR maps. The game will refuse to use synthetic substitute textures. $($_.Exception.Message)"
+        $script:requiredAssetFailures.Add("Scanned PBR texture set " + $AssetId)
+        Write-Warning "Required scanned PBR maps could not be installed for $AssetId. The game will not use procedural replacement textures. $($_.Exception.Message)"
     }
     finally {
         if (Test-Path $archive) { Remove-Item $archive -Force -ErrorAction SilentlyContinue }
@@ -173,7 +174,7 @@ else {
 }
 
 if ($script:requiredAssetFailures.Count -gt 0) {
-    Write-Host '[ERROR] Required imported architecture models are missing:'
+    Write-Host '[ERROR] Required imported architecture or scanned PBR assets are missing:'
     $script:requiredAssetFailures | ForEach-Object { Write-Host " - $_" }
     exit 1
 }
