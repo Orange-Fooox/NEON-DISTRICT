@@ -352,7 +352,7 @@ function prepareDamageableBody(vehicle,model){
  const panels=[];vehicle.updateMatrixWorld(true);const invRoot=vehicle.matrixWorld.clone().invert();
  model.traverse(mesh=>{
   if(!mesh.isMesh||!mesh.geometry?.getAttribute('position')||/(wheel|tire|tyre|rim|glass|window|windshield)/i.test(mesh.name))return;
-  mesh.geometry=mesh.geometry.clone();const pos=mesh.geometry.getAttribute('position'),base=new Float32Array(pos.count*3),rootBase=new Float32Array(pos.count*3),toRoot=invRoot.clone().multiply(mesh.matrixWorld),fromRoot=toRoot.clone().invert(),p=new THREE.Vector3();
+  mesh.geometry=mesh.geometry.clone();const pos=mesh.geometry.getAttribute('position'),rootBase=new Float32Array(pos.count*3),toRoot=invRoot.clone().multiply(mesh.matrixWorld),fromRoot=toRoot.clone().invert(),p=new THREE.Vector3();
   for(let i=0;i<pos.count;i++){const k=i*3;base[k]=pos.getX(i);base[k+1]=pos.getY(i);base[k+2]=pos.getZ(i);p.set(base[k],base[k+1],base[k+2]).applyMatrix4(toRoot);rootBase[k]=p.x;rootBase[k+1]=p.y;rootBase[k+2]=p.z;}
   panels.push({mesh,base,rootBase,fromRoot});
  });
@@ -440,11 +440,13 @@ function spinVehicleWheels(car,dt){const rate=(car.userData.speed||0)/3.6*dt*.22
 function steerVehicleWheels(car,angle=0){for(const wheel of car.userData.wheels||[])if(wheel.userData.steerable)wheel.rotation.y=wheel.userData.steerBaseY+angle;}
 function updateRoadTraffic(car,dt){
  const d=car.userData.dir||forward(car.rotation.y);car.position.addScaledVector(d,car.userData.speed/3.6*dt);spinVehicleWheels(car,dt);
+ car.userData.steerReturn=Math.max(0,(car.userData.steerReturn||0)-dt);if(car.userData.steerReturn<=0)car.userData.steerAngle=damp(car.userData.steerAngle||0,0,7,dt);
  const alongX=Math.abs(d.x)>.5,axis=alongX?car.position.x:car.position.z,nearest=Math.round(axis/BLOCK)*BLOCK;
  if(Math.abs(axis-nearest)<1.4&&car.userData.turnCooldown<=0&&Math.random()<dt*.7){
   const turn=Math.random()<.5?Math.PI/2:-Math.PI/2,yaw=car.rotation.y+turn;car.userData.yaw=yaw;car.rotation.y=yaw;car.userData.dir=forward(yaw);const lane=(Math.random()<.5?-1:1)*5;
-  if(Math.abs(car.userData.dir.x)>.5)car.position.z=nearest+lane;else car.position.x=nearest+lane;car.userData.turnCooldown=4+Math.random()*3;
+  if(Math.abs(car.userData.dir.x)>.5)car.position.z=nearest+lane;else car.position.x=nearest+lane;car.userData.turnCooldown=4+Math.random()*3;car.userData.steerAngle=Math.sign(turn)*.42;car.userData.steerReturn=.3;
  }
+ steerVehicleWheels(car,car.userData.steerAngle||0);
  car.userData.turnCooldown=Math.max(0,(car.userData.turnCooldown||0)-dt);
  car.userData.hitCooldown=Math.max(0,(car.userData.hitCooldown||0)-dt);
  if(Math.hypot(car.position.x-state.x,car.position.z-state.z)>460)randomRoadSpawn(car,180,350);
@@ -594,4 +596,4 @@ function animate(){
 animate();
 window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);});
 window.NEON_DEBUG=()=>({mode:state.mode,speed:state.speed,x:state.x,z:state.z,heat:state.heat,pursuit:state.pursuit,drift:state.driftScore,blocks:cityBlocks.size,traffic:traffic.length,rivals:rivals.length,police:police.length,render:{width:renderer.domElement.width,height:renderer.domElement.height,pixelRatio:renderer.getPixelRatio(),maxAnisotropy:renderer.capabilities.getMaxAnisotropy(),webgl2:renderer.capabilities.isWebGL2,drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles}});
-console.info('NEON DISTRICT 0.21.0: native-resolution WebGL, SMAA, high-anisotropy materials, detailed wet-night surfaces and street-life props.');
+console.info('NEON DISTRICT 0.22.0: native-resolution WebGL, SMAA, high-anisotropy materials, detailed wet-night surfaces and street-life props.');
