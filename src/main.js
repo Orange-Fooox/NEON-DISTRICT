@@ -400,17 +400,57 @@ function deformPlayerBody(){
   pos.needsUpdate=true;mesh.geometry.computeVertexNormals();mesh.geometry.computeBoundingSphere();
  }
 }
+function addPlayerBrakeHardware(vehicle,wheels){
+ if(vehicle.userData.brakeHardwareAdded)return;
+ vehicle.userData.brakeHardwareAdded=true;
+ const rotorMat=new THREE.MeshStandardMaterial({color:0x59636a,metalness:.88,roughness:.3}),
+  ringMat=new THREE.MeshStandardMaterial({color:0xaeb9bd,metalness:.92,roughness:.24}),
+  boltMat=new THREE.MeshStandardMaterial({color:0xc8d0d2,metalness:.95,roughness:.2});
+ for(const wheel of wheels){
+  if(!wheel.geometry)continue;
+  if(!wheel.geometry.boundingBox)wheel.geometry.computeBoundingBox();
+  const bounds=wheel.geometry.boundingBox;if(!bounds)continue;
+  const size=bounds.getSize(V3()),center=bounds.getCenter(V3());
+  const dims=[size.x,size.y,size.z],axis=dims.indexOf(Math.min(...dims));
+  const radius=Math.max(.01,Math.max(...dims.filter((_,i)=>i!==axis))*.34);
+  const depth=Math.max(.008,dims[axis]*.28);
+  const orient=new THREE.Euler();
+  if(axis===0)orient.z=Math.PI/2;else if(axis===2)orient.x=Math.PI/2;
+  const face=(wheel.position.x<0?-1:1),offset=dims[axis]*.22*face;
+  const rotor=new THREE.Mesh(new THREE.CylinderGeometry(radius,radius,depth,32,1),rotorMat);
+  rotor.rotation.copy(orient);rotor.position.copy(center);rotor.position.setComponent(axis,rotor.position.getComponent(axis)+offset);
+  rotor.castShadow=false;rotor.receiveShadow=true;wheel.add(rotor);
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(radius*.82,Math.max(.006,radius*.025),6,28),ringMat);
+  ring.rotation.copy(orient);ring.position.copy(rotor.position);wheel.add(ring);
+  const bolts=new THREE.InstancedMesh(new THREE.SphereGeometry(Math.max(.009,radius*.035),8,6),boltMat,6),dummy=new THREE.Object3D();
+  for(let i=0;i<6;i++){
+   const a=i/6*Math.PI*2,point=center.clone();
+   const u=(axis+1)%3,v=(axis+2)%3;
+   point.setComponent(u,point.getComponent(u)+Math.cos(a)*radius*.67);
+   point.setComponent(v,point.getComponent(v)+Math.sin(a)*radius*.67);
+   point.setComponent(axis,point.getComponent(axis)+offset+face*depth*.58);
+   dummy.position.copy(point);dummy.updateMatrix();bolts.setMatrixAt(i,dummy.matrix);
+  }
+  bolts.instanceMatrix.needsUpdate=true;wheel.add(bolts);
+ }
+}
 function attachModel(vehicle,key,target=4.9){
  const t=templates[key];if(!t)return;const model=normalizeVehicleModel(t.model,target);vehicle.remove(vehicle.userData.placeholder);vehicle.add(model);vehicle.userData.model=model;vehicle.updateMatrixWorld(true);const wheels=[];model.traverse(o=>{if(o.isMesh&&/(wheel|tire|tyre|rim)/i.test(o.name)){const local=vehicle.worldToLocal(o.getWorldPosition(V3()));o.userData.steerBaseY=o.rotation.y;o.userData.steerable=local.z<-.12;wheels.push(o);}});vehicle.userData.wheels=wheels;
- if(vehicle.userData.kind==='player')prepareDamageableBody(vehicle,model);if(vehicle.userData.kind==='player'&&vehicle.userData.damage>0)deformPlayerBody();
+ if(vehicle.userData.kind==='player'){addPlayerBrakeHardware(vehicle,wheels);prepareDamageableBody(vehicle,model);}if(vehicle.userData.kind==='player'&&vehicle.userData.damage>0)deformPlayerBody();
 }
 function enhanceVehicleMaterial(material,cache){
  if(!material)return material;if(cache.has(material))return cache.get(material);
  const name=(material.name||'').toLowerCase();let enhanced=material;
  if(material.isMeshStandardMaterial&&/(paint|body|car.?paint|exterior|кузов)/i.test(name)){
-  enhanced=new THREE.MeshPhysicalMaterial().copy(material);enhanced.clearcoat=Math.max(enhanced.clearcoat||0,.86);enhanced.clearcoatRoughness=Math.min(enhanced.clearcoatRoughness??.2,.16);enhanced.roughness=Math.min(enhanced.roughness??.5,.48);enhanced.metalness=Math.max(enhanced.metalness??.1,.28);enhanced.envMapIntensity=1.4;
+  enhanced=new THREE.MeshPhysicalMaterial().copy(material);enhanced.clearcoat=Math.max(enhanced.clearcoat||0,.9);enhanced.clearcoatRoughness=Math.min(enhanced.clearcoatRoughness??.2,.12);enhanced.roughness=Math.min(enhanced.roughness??.5,.42);enhanced.metalness=Math.max(enhanced.metalness??.1,.32);enhanced.envMapIntensity=1.55;
  }else if(material.isMeshStandardMaterial&&/(glass|window|windshield)/i.test(name)){
-  enhanced=new THREE.MeshPhysicalMaterial().copy(material);enhanced.roughness=Math.min(enhanced.roughness??.18,.18);enhanced.clearcoat=.8;enhanced.clearcoatRoughness=.1;enhanced.transmission=Math.max(enhanced.transmission||0,.12);enhanced.ior=1.46;enhanced.thickness=.08;
+  enhanced=new THREE.MeshPhysicalMaterial().copy(material);enhanced.roughness=Math.min(enhanced.roughness??.18,.14);enhanced.clearcoat=.9;enhanced.clearcoatRoughness=.07;enhanced.transmission=Math.max(enhanced.transmission||0,.12);enhanced.ior=1.46;enhanced.thickness=.08;
+ }else if(material.isMeshStandardMaterial&&/(chrome|metal|trim|grille|exhaust|rim|wheel)/i.test(name)){
+  enhanced=new THREE.MeshStandardMaterial().copy(material);enhanced.metalness=Math.max(enhanced.metalness??.2,.78);enhanced.roughness=Math.min(enhanced.roughness??.5,.3);enhanced.envMapIntensity=1.65;
+ }else if(material.isMeshStandardMaterial&&/(rubber|tire|tyre)/i.test(name)){
+  enhanced=new THREE.MeshStandardMaterial().copy(material);enhanced.color.multiplyScalar(.72);enhanced.roughness=Math.max(enhanced.roughness??.6,.78);enhanced.metalness=0;
+ }else if(material.isMeshStandardMaterial&&/(head.?light|headlamp|taillight|tail.?light|brake.?light)/i.test(name)){
+  enhanced=new THREE.MeshPhysicalMaterial().copy(material);enhanced.roughness=.16;enhanced.clearcoat=1;enhanced.emissiveIntensity=Math.max(enhanced.emissiveIntensity||0,.35);
  }else if(material.isMeshPhysicalMaterial){enhanced.clearcoat=Math.max(enhanced.clearcoat||0,.72);enhanced.clearcoatRoughness=Math.min(enhanced.clearcoatRoughness??.25,.2);}
  if('envMapIntensity'in enhanced)enhanced.envMapIntensity=Math.max(enhanced.envMapIntensity||0,1.25);
  enhanced.needsUpdate=true;cache.set(material,enhanced);return enhanced;
@@ -673,4 +713,4 @@ function animate(){
 animate();
 window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);});
 window.NEON_DEBUG=()=>({mode:state.mode,speed:state.speed,x:state.x,z:state.z,heat:state.heat,pursuit:state.pursuit,drift:state.driftScore,blocks:cityBlocks.size,traffic:traffic.length,rivals:rivals.length,police:police.length,render:{width:renderer.domElement.width,height:renderer.domElement.height,pixelRatio:renderer.getPixelRatio(),maxAnisotropy:renderer.capabilities.getMaxAnisotropy(),webgl2:renderer.capabilities.isWebGL2,drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles}});
-console.info('NEON DISTRICT 0.27.0: irregular reflective puddle geometry, varied water materials and puddle-scaled instanced rain ripples.');
+console.info('NEON DISTRICT 0.28.0: player brake rotor hardware, enhanced automotive metal, rubber, glass and clearcoat material response.');
