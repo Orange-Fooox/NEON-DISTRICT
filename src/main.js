@@ -890,7 +890,10 @@ function resetGame(){
  for(const part of detachedVehicleParts){
   scene.remove(part.mesh);part.parent.add(part.mesh);part.mesh.position.copy(part.localPosition);part.mesh.quaternion.copy(part.localQuaternion);part.mesh.scale.copy(part.localScale);
   if(part.panel)part.panel.detached=false;if(part.damagePart)part.damagePart.detached=false;
-  if(Array.isArray(part.mesh.material))part.mesh.material.forEach(m=>m.dispose());else if(part.mesh.material&&part.mesh.material!==part.originalMaterial)part.mesh.material.dispose();
+  if(part.mesh.material!==part.originalMaterial){
+   if(Array.isArray(part.mesh.material))part.mesh.material.forEach(m=>m.dispose());
+   else part.mesh.material?.dispose();
+  }
   part.mesh.material=part.originalMaterial;
  }
  detachedVehicleParts.length=0;
