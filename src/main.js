@@ -213,7 +213,7 @@ const streetPropMats={
 };
 const propCylinder=new THREE.CylinderGeometry(.12,.16,.18,10);
 function makeStreetProp(seed){
- const g=new THREE.Group(),variant=seed%4;
+ const g=new THREE.Group(),variant=seed%8;
  if(variant===0){
   // Illuminated vending machine with a glass product bay and control panel.
   addBox(g,streetPropMats.cabinet,0,1.15,0,1.15,2.3,.72,true);
@@ -246,6 +246,41 @@ function makeStreetProp(seed){
   for(let i=0;i<6;i++)addBox(g,streetPropMats.dark,-.25,.72+i*.13,.37,.55,.035,.025);
   const lamp=new THREE.Mesh(new THREE.SphereGeometry(.09,8,6),streetPropMats.amber);lamp.position.set(.42,1.57,.39);g.add(lamp);
   g.userData.propType='utility';
+ }else if(variant===4){
+  // Weathered public bench with timber slats, steel legs and a supported backrest.
+  for(let i=0;i<5;i++)addBox(g,streetPropMats.wood,0,.72+i*.012,-.12+i*.13,2.8,.12,.105,true);
+  for(const x of [-1.12,1.12]){
+   addBox(g,streetPropMats.steel,x,.42,-.1,.12,.78,.14,true);
+   addBox(g,streetPropMats.steel,x,1.08,-.66,.12,1.25,.14,true);
+  }
+  for(let i=0;i<4;i++)addBox(g,streetPropMats.wood,0,1.12+i*.22,-.66,2.8,.14,.12,true);
+  g.userData.propType='bench';
+ }else if(variant===5){
+  // Compact glass bus shelter with metal framing, roof canopy, route panel and seat.
+  for(const x of [-2.35,0,2.35])addBox(g,streetPropMats.steel,x,1.3,0,.09,2.6,.1,true);
+  for(const x of [-1.18,1.18])addBox(g,streetPropMats.glass,x,1.28,0,.035,2.35,1.55);
+  addBox(g,streetPropMats.steel,0,2.62,0,4.9,.14,1.8,true);
+  addBox(g,streetPropMats.dark,0,2.72,0,4.7,.08,1.7);
+  addBox(g,streetPropMats.wood,0,.78,-.48,3.3,.13,.42,true);
+  for(const x of [-1.35,1.35])addBox(g,streetPropMats.steel,x,.42,-.48,.1,.72,.1,true);
+  addBox(g,streetPropMats.cyan,1.95,2.12,.08,.48,.62,.06);
+  g.userData.propType='bus-stop';
+ }else if(variant===6){
+  // Three inverted-U bicycle stands anchored to a low steel rail.
+  addBox(g,streetPropMats.steel,0,.08,0,4.2,.12,.34,true);
+  for(const x of [-1.25,0,1.25]){
+   for(const dx of [-.36,.36]){const post=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,.72,10),streetPropMats.steel);post.position.set(x+dx,.43,0);g.add(post);}
+   const rail=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,.72,10),streetPropMats.steel);rail.rotation.z=Math.PI/2;rail.position.set(x,.79,0);g.add(rail);
+  }
+  g.userData.propType='bike-rack';
+ }else{
+  // Compact cast-iron fire hydrant with side outlets, bonnet and reflective band.
+  const body=new THREE.Mesh(new THREE.CylinderGeometry(.22,.3,.82,12),streetPropMats.amber);body.position.y=.56;body.castShadow=true;g.add(body);
+  const bonnet=new THREE.Mesh(new THREE.CylinderGeometry(.17,.24,.2,12),streetPropMats.steel);bonnet.position.y=1.08;g.add(bonnet);
+  const cap=new THREE.Mesh(new THREE.SphereGeometry(.17,12,8),streetPropMats.amber);cap.position.y=1.22;g.add(cap);
+  for(const side of [-1,1]){const outlet=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,.32,10),streetPropMats.steel);outlet.rotation.z=Math.PI/2;outlet.position.set(side*.28,.62,0);g.add(outlet);addBox(g,streetPropMats.dark,side*.45,.62,0,.1,.18,.18);}
+  addBox(g,streetPropMats.steel,0,.22,0,.72,.12,.72,true);
+  g.userData.propType='hydrant';
  }
  g.userData.breakable=true;g.userData.broken=false;return g;
 }
@@ -256,7 +291,7 @@ function buildBlock(ix,iz){
  for(let i=0;i<count;i++){const w=22+rand(2+i)*23,d=22+rand(5+i)*26,h=18+rand(8+i)*64,xx=(rand(12+i)-.5)*55,zz=(rand(16+i)-.5)*55;root.add(makeBuilding(seed+i*3,xx,zz,w,d,h,i+seed));}
  const la=streetLamp();la.position.set(-43,0,-43);root.add(la);
  // One deterministic street-life landmark per block keeps the sidewalks from feeling empty.
- const streetProp=makeStreetProp(seed%4);streetProp.position.set(0,0,43);streetProp.rotation.y=(seeded(seed,91)-.5)*.28;root.add(streetProp);
+ const streetProp=makeStreetProp(seed%8);streetProp.position.set(0,0,43);streetProp.rotation.y=(seeded(seed,91)-.5)*.28;root.add(streetProp);
  // A freestanding shopfront glass panel can shatter into short-lived fragments.
  const shopfront=new THREE.Group();addBox(shopfront,std(0x102632,.55,.12,0x12313a,.25),0,1.8,0,4.2,3.6,.12,true);for(const x of [-2.1,0,2.1])addBox(shopfront,metal,x,1.8,.09,.09,3.8,.2,true);shopfront.position.set(44,0,0);shopfront.userData.breakable=true;shopfront.userData.broken=false;shopfront.userData.propType='glass';root.add(shopfront);
  // Breakable roadside props: traffic sign, signal head and protective bollards.
