@@ -378,7 +378,7 @@ function deformPlayerBody(){
  }
 }
 function attachModel(vehicle,key,target=4.9){
- const t=templates[key];if(!t)return;const model=normalizeVehicleModel(t.model,target),wheels=[];model.traverse(o=>{if(o.isMesh&&/(wheel|tire|tyre|rim)/i.test(o.name))wheels.push(o);});vehicle.remove(vehicle.userData.placeholder);vehicle.add(model);vehicle.userData.model=model;vehicle.userData.wheels=wheels;
+ const t=templates[key];if(!t)return;const model=normalizeVehicleModel(t.model,target);vehicle.remove(vehicle.userData.placeholder);vehicle.add(model);vehicle.userData.model=model;vehicle.updateMatrixWorld(true);const wheels=[];model.traverse(o=>{if(o.isMesh&&/(wheel|tire|tyre|rim)/i.test(o.name)){const local=vehicle.worldToLocal(o.getWorldPosition(V3()));o.userData.steerBaseY=o.rotation.y;o.userData.steerable=local.z<-.12;wheels.push(o);}});vehicle.userData.wheels=wheels;
  if(vehicle.userData.kind==='player')prepareDamageableBody(vehicle,model);if(vehicle.userData.kind==='player'&&vehicle.userData.damage>0)deformPlayerBody();
 }
 function loadModel(key,path){return loader.loadAsync(path).then(g=>{g.scene.traverse(o=>{if(!o.isMesh)return;o.castShadow=true;o.receiveShadow=true;const mats=Array.isArray(o.material)?o.material:[o.material];for(const m of mats){if(!m)continue;if('envMapIntensity'in m)m.envMapIntensity=1.25;if(m.isMeshStandardMaterial||m.isMeshPhysicalMaterial){m.roughness=Math.min(m.roughness??.6,.72);if(m.metalness!==undefined)m.metalness=Math.max(m.metalness,.12);if(m.isMeshPhysicalMaterial){m.clearcoat=Math.max(m.clearcoat||0,.72);m.clearcoatRoughness=Math.min(m.clearcoatRoughness??.25,.2);}}m.needsUpdate=true;}});templates[key]={model:g.scene,animations:g.animations||[]};return templates[key];}).catch(e=>{console.warn('Model load failed:',key,e);return null;});}
@@ -426,6 +426,7 @@ function updateTrafficHeadlights(){
  });
 }
 function spinVehicleWheels(car,dt){const rate=(car.userData.speed||0)/3.6*dt*.22;for(const wheel of car.userData.wheels||[])wheel.rotation.x+=rate;}
+function steerVehicleWheels(car,angle=0){for(const wheel of car.userData.wheels||[])if(wheel.userData.steerable)wheel.rotation.y=wheel.userData.steerBaseY+angle;}
 function updateRoadTraffic(car,dt){
  const d=car.userData.dir||forward(car.rotation.y);car.position.addScaledVector(d,car.userData.speed/3.6*dt);spinVehicleWheels(car,dt);
  const alongX=Math.abs(d.x)>.5,axis=alongX?car.position.x:car.position.z,nearest=Math.round(axis/BLOCK)*BLOCK;
@@ -442,7 +443,7 @@ function updateRivals(dt){
  rivals.forEach((c,i)=>{
   const phase=timer.elapsed*.26+i*1.6,offset=(i-2)*7+Math.sin(phase)*5,lead=20+(i%3)*14+Math.cos(phase*.8)*5;
   const target=player.position.clone().addScaledVector(f,lead).addScaledVector(r,offset),dx=target.x-c.position.x,dz=target.z-c.position.z,desired=headingTo(dx,dz);
-  c.userData.yaw=smoothAngle(c.userData.yaw??c.rotation.y,desired,1-Math.exp(-dt*1.8));c.rotation.y=c.userData.yaw;
+  const previousYaw=c.userData.yaw??c.rotation.y;c.userData.yaw=smoothAngle(previousYaw,desired,1-Math.exp(-dt*1.8));c.rotation.y=c.userData.yaw;const wheelTurn=Math.atan2(Math.sin(c.userData.yaw-previousYaw),Math.cos(c.userData.yaw-previousYaw));steerVehicleWheels(c,clamp(wheelTurn*3.2,-.42,.42));
   c.userData.speed=damp(c.userData.speed,128+(i%3)*12+(state.heat>1?12:0),1.4,dt);c.position.addScaledVector(forward(c.userData.yaw),c.userData.speed/3.6*dt);spinVehicleWheels(c,dt);
   if(Math.hypot(dx,dz)>280)randomRoadSpawn(c,60,130);
   c.children.forEach(ch=>{if(ch.isSprite)ch.position.y=3.7+Math.sin(timer.elapsed*3+i)*.1;});
@@ -460,7 +461,7 @@ function updatePolice(dt){
   if(!active)return;
   const f=forward(state.yaw),r=right(state.yaw),target=player.position.clone().addScaledVector(f,-11-i*6).addScaledVector(r,i===0?-5:5);
   const dx=target.x-c.position.x,dz=target.z-c.position.z,dist=Math.hypot(dx,dz),desired=headingTo(dx,dz);
-  c.userData.yaw=smoothAngle(c.userData.yaw??state.yaw,desired,1-Math.exp(-dt*2));c.rotation.y=c.userData.yaw;
+  const previousYaw=c.userData.yaw??c.rotation.y;c.userData.yaw=smoothAngle(previousYaw,desired,1-Math.exp(-dt*2));c.rotation.y=c.userData.yaw;const wheelTurn=Math.atan2(Math.sin(c.userData.yaw-previousYaw),Math.cos(c.userData.yaw-previousYaw));steerVehicleWheels(c,clamp(wheelTurn*3.2,-.42,.42));
   c.userData.speed=damp(c.userData.speed,clamp(state.speed+42+state.heat*8,115,235),1.15,dt);c.position.addScaledVector(forward(c.userData.yaw),c.userData.speed/3.6*dt);spinVehicleWheels(c,dt);
   if(dist>190){setPoliceSpawn(c,i);c.userData.speed=Math.max(95,state.speed+15);}
   c.userData.hitCooldown=Math.max(0,(c.userData.hitCooldown||0)-dt);
@@ -519,7 +520,7 @@ function updatePlayer(dt){
  const onRoad=isOnRoad(state.x,state.z),max=onRoad?245:120;state.speed=clamp(state.speed,0,max+(boost?24:0));if(!onRoad)state.speed=Math.max(0,state.speed-9*dt);state.topSpeed=Math.max(state.topSpeed,state.speed);
  const speedFactor=.27+state.speed/240,turnGain=hand?2.2:1.2;state.yawRate=damp(state.yawRate,steer*turnGain*speedFactor,hand?3.7:2.2,dt);state.yaw+=state.yawRate*dt;state.moveYaw=smoothAngle(state.moveYaw,state.yaw,1-Math.exp(-dt*(hand?1.05:5.2)));
  const dir=forward(state.moveYaw),step=state.speed/3.6*dt;state.x+=dir.x*step;state.z+=dir.z*step;state.distance+=step;
- player.position.set(state.x,0,state.z);player.rotation.set(0,state.yaw,-steer*.045*(state.speed/140));
+ player.position.set(state.x,0,state.z);player.rotation.set(0,state.yaw,-steer*.045*(state.speed/140));steerVehicleWheels(player,steer*.38);
  (player.userData.wheels||[]).forEach(w=>w.rotation.x+=state.speed*dt*.09);
  driftUpdate(dt,steer,hand);state.skidTimer=(state.skidTimer||0)-dt;if(hand&&state.speed>42&&Math.abs(steer)>.18){state.skidTimer=Math.min(state.skidTimer,0);if(state.skidTimer<=0){addSkidMarks();state.skidTimer=.055;}state.heat=Math.min(5,state.heat+dt*.025);}else if(Math.abs(state.yawRate)>.65&&state.speed>95){state.skidTimer=Math.min(state.skidTimer,0);if(state.skidTimer<=0){addSkidMarks();state.skidTimer=.11;}}updateHeat(dt);
  for(const block of cityBlocks.values())for(const building of block.children){const hit=building.userData.collision;if(hit){const dx=state.x-(block.position.x+building.position.x),dz=state.z-(block.position.z+building.position.z),px=hit.width/2+1.3-Math.abs(dx),pz=hit.depth/2+2.7-Math.abs(dz);if(px>0&&pz>0){if(px<pz)state.x+=(dx>=0?1:-1)*px;else state.z+=(dz>=0?1:-1)*pz;state.speed*=.28;showToast('УДАР // ЗДАНИЕ');player.position.set(state.x,0,state.z);}}
