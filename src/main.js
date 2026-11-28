@@ -239,7 +239,7 @@ function makeStreetProp(seed){
    const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(scale,1),seed%2?streetPropMats.leaf:streetPropMats.leaf2);crown.position.set(x,y,z);crown.castShadow=true;g.add(crown);
   }
   g.userData.propType='planter';
- }else{
+ }else if(variant===3){
   // Street-side electrical cabinet with ventilation slots and warning lamp.
   addBox(g,streetPropMats.cabinet,0,.9,0,1.2,1.8,.72,true);
   addBox(g,streetPropMats.steel,0,1.84,0,1.28,.12,.8);
