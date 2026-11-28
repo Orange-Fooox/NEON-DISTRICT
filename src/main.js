@@ -382,6 +382,17 @@ function randomRoadSpawn(car,minRadius=70,maxRadius=280){
 }
 function setPoliceSpawn(c,index){const f=forward(state.yaw),r=right(state.yaw);c.position.copy(player.position).addScaledVector(f,-48-index*13).addScaledVector(r,(index===0?-1:1)*5);c.position.y=0;c.userData.yaw=state.yaw;c.rotation.y=state.yaw;c.userData.speed=70;c.userData.hitCooldown=0;}
 traffic.forEach(c=>randomRoadSpawn(c,80,390));rivals.forEach(c=>randomRoadSpawn(c,110,190));police.forEach(setPoliceSpawn);
+const allTrafficVehicles=[...traffic,...rivals,...police];
+const trafficHeadlightPool=Array.from({length:8},()=>{const light=new THREE.SpotLight(0xb9eaff,0,48,Math.PI/10,.68,1.55);light.castShadow=false;scene.add(light,light.target);return light;});
+function updateTrafficHeadlights(){
+ const nearby=allTrafficVehicles.map(car=>({car,d:car.position.distanceTo(player.position)})).filter(entry=>entry.d<88).sort((a,b)=>a.d-b.d).slice(0,4);
+ trafficHeadlightPool.forEach((light,index)=>{
+  const entry=nearby[Math.floor(index/2)];if(!entry){light.intensity=0;return;}
+  const side=index%2===0?-1:1,car=entry.car,f=forward(car.rotation.y),r=right(car.rotation.y),origin=car.localToWorld(V3(side*.62,.78,-1.92));
+  light.position.copy(origin);light.target.position.copy(origin).addScaledVector(f,34).addScaledVector(r,side*.7);
+  light.intensity=clamp(25-entry.d*.12,9,25);light.distance=48;
+ });
+}
 function updateRoadTraffic(car,dt){
  const d=car.userData.dir||forward(car.rotation.y);car.position.addScaledVector(d,car.userData.speed/3.6*dt);
  const alongX=Math.abs(d.x)>.5,axis=alongX?car.position.x:car.position.z,nearest=Math.round(axis/BLOCK)*BLOCK;
@@ -530,7 +541,7 @@ function animate(){
  if(state.mode==='countdown'){state.countdown-=dt;const n=Math.ceil(state.countdown);$('center-message').textContent=n>0?String(n):'ПОЕХАЛИ!';if(state.countdown<=-.45){state.mode='drive';$('center-message').textContent='';}}
  else if(state.mode==='drive'){timer.elapsed+=dt;updatePlayer(dt);updateRivals(dt);updatePolice(dt);traffic.forEach(c=>updateRoadTraffic(c,dt));updateHUD();updateMinimap();}
  else{player.rotation.y=Math.sin(performance.now()*.0003)*.025;}
- updateTrafficSignals();updateRain(dt);updatePuddles();updateSmoke(dt);updateDebris(dt);if(state.mode==='drive'&&player.userData.damage>=2){state.damageSmokeTimer=(state.damageSmokeTimer||0)-dt;if(state.damageSmokeTimer<=0){const p=player.position.clone().addScaledVector(forward(state.yaw),2.1);p.y=.72;addSmoke(p,V3(0,.15,0));state.damageSmokeTimer=.18;}}updateCamera(dt);updateAudio();
+ updateTrafficSignals();updateTrafficHeadlights();updateRain(dt);updatePuddles();updateSmoke(dt);updateDebris(dt);if(state.mode==='drive'&&player.userData.damage>=2){state.damageSmokeTimer=(state.damageSmokeTimer||0)-dt;if(state.damageSmokeTimer<=0){const p=player.position.clone().addScaledVector(forward(state.yaw),2.1);p.y=.72;addSmoke(p,V3(0,.15,0));state.damageSmokeTimer=.18;}}updateCamera(dt);updateAudio();
  if(state.toast>0){state.toast-=dt;if(state.toast<=0)$('toast').classList.remove('show');}
  composer.render();
 }
